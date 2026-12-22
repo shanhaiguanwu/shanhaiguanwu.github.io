@@ -6,63 +6,117 @@
   <meta name="theme-color" content="#ffffff">
   <meta name="description" content="先以只读方式排查 Windows 游戏运行环境，再按提示决定是否执行修复。">
   <title>GameFixKit 使用文档 · shanhaiguanwu</title>
-  <link rel="stylesheet" href="guide.css">
-  <script src="guide.js" defer></script>
+  <link rel="stylesheet" href="../assets/site.css">
+  <script src="../assets/site.js" defer></script>
+  <noscript><style>
+    @media (max-width: 1023px) {
+      .layout, .layout--plain { grid-template-columns: minmax(0, 1fr); }
+      .sidebar { position: static; width: auto; height: auto; transform: none; visibility: visible; border-right: 0; border-bottom: 1px solid var(--line); }
+      .topbar__menu { display: none; }
+    }
+  </style></noscript>
 </head>
 <body>
-  <header class="wrap site-header">
-    <a href="../#gamefixkit">返回项目</a>
-    <a href="./">返回文档目录</a>
-    <a href="https://github.com/shanhaiguanwu">GitHub</a>
+  <a class="skip-link" href="#main">跳到正文</a>
+  <svg class="sprite" aria-hidden="true" focusable="false"><symbol id="i-search" viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.25" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12.6 12.6 17 17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol><symbol id="i-menu" viewBox="0 0 20 20"><path d="M3 5.5h14M3 10h14M3 14.5h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol><symbol id="i-arrow" viewBox="0 0 20 20"><path d="M4 10h11.5M11 5.5l4.5 4.5-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-ext" viewBox="0 0 20 20"><path d="M6 14 14 6M7.5 6H14v6.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-chevron" viewBox="0 0 20 20"><path d="M7.5 5.5 12 10l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
+  <header class="topbar">
+    <div class="topbar__inner">
+      <button class="topbar__menu" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="打开目录"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></button>
+      <a class="topbar__brand" href="../">shanhaiguanwu</a>
+      <div class="search" role="search">
+        <label class="sr-only" for="site-search">搜索文档</label>
+        <svg class="search__icon" aria-hidden="true"><use href="#i-search"/></svg>
+        <input id="site-search" class="search__input" type="search" placeholder="搜索文档…" autocomplete="off" spellcheck="false" aria-controls="search-panel" aria-expanded="false">
+        <kbd class="search__key" aria-hidden="true">/</kbd>
+        <div class="search__panel" id="search-panel" role="region" aria-label="搜索结果" hidden></div>
+      </div>
+      <nav class="topbar__nav" aria-label="网站导航"><a href="../projects/">项目介绍</a><a href="../docs/" aria-current="true">文档中心</a><a href="../tech/">技术文档</a><a href="https://github.com/shanhaiguanwu">GitHub <svg class="ico" aria-hidden="true"><use href="#i-ext"/></svg></a></nav>
+    </div>
   </header>
-  <main class="wrap">
-    <article>
-      <h1>GameFixKit 使用文档</h1>
-      <p class="lead">先以只读方式排查 Windows 游戏运行环境，再按提示决定是否执行修复。</p>
-      <div id="page-toc" class="guide-toc-anchor" role="group" aria-label="本页目录" tabindex="-1"></div>
-      <nav class="guide-toc" aria-label="本页目录">
-        <strong>本页目录</strong>
-        <a href="#install">安装</a>
-        <a href="#start">使用</a>
-        <a href="#verify">文件校验</a>
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <nav class="side" aria-label="文档目录">
+        <div class="side__group">
+          <p class="side__title">总览</p>
+          <ul class="side__list"><li><a class="side__link" href="../">首页与下载</a></li><li><a class="side__link" href="../projects/">项目介绍</a></li><li><a class="side__link" href="../docs/">文档中心</a></li><li><a class="side__link" href="../tech/">技术文档</a></li></ul>
+        </div>
+        <div class="side__group">
+          <p class="side__title">项目</p>
+          <ul class="tree"><li class="tree__item">
+          <details>
+            <summary class="tree__label"><svg class="tree__chevron" aria-hidden="true"><use href="#i-chevron"/></svg><span>FileLens</span></summary>
+            <ul class="tree__sub"><li><a href="../#filelens">下载与版本</a></li><li><a href="../projects/filelens.html">项目介绍</a></li><li><a href="../docs/filelens.html">使用文档</a></li><li><a href="../tech/filelens.html">技术文档</a></li></ul>
+          </details>
+        </li><li class="tree__item">
+          <details>
+            <summary class="tree__label"><svg class="tree__chevron" aria-hidden="true"><use href="#i-chevron"/></svg><span>清影</span></summary>
+            <ul class="tree__sub"><li><a href="../#qingying">下载与版本</a></li><li><a href="../projects/qingying.html">项目介绍</a></li><li><a href="../docs/qingying.html">使用文档</a></li><li><a href="../tech/qingying.html">技术文档</a></li></ul>
+          </details>
+        </li><li class="tree__item">
+          <details>
+            <summary class="tree__label"><svg class="tree__chevron" aria-hidden="true"><use href="#i-chevron"/></svg><span>FetchDock</span></summary>
+            <ul class="tree__sub"><li><a href="../#fetchdock">下载与版本</a></li><li><a href="../projects/fetchdock.html">项目介绍</a></li><li><a href="../docs/fetchdock.html">使用文档</a></li><li><a href="../tech/fetchdock.html">技术文档</a></li></ul>
+          </details>
+        </li><li class="tree__item">
+          <details open>
+            <summary class="tree__label"><svg class="tree__chevron" aria-hidden="true"><use href="#i-chevron"/></svg><span>GameFixKit</span></summary>
+            <ul class="tree__sub"><li><a href="../#gamefixkit">下载与版本</a></li><li><a href="../projects/gamefixkit.html">项目介绍</a></li><li><a href="../docs/gamefixkit.html" aria-current="page">使用文档</a></li><li><a href="../tech/gamefixkit.html">技术文档</a></li></ul>
+          </details>
+        </li></ul>
+        </div>
+        <div class="side__group side__group--ext">
+          <a class="side__link" href="https://github.com/shanhaiguanwu">GitHub <svg class="ico" aria-hidden="true"><use href="#i-ext"/></svg></a>
+        </div>
       </nav>
-      <section aria-labelledby="install">
-        <h2 id="install" tabindex="-1">安装 · Windows 10 / 11 x64</h2>
+    </aside>
+    <div class="sidebar__backdrop" hidden></div>
+    <main id="main" class="content" tabindex="-1">
+        <nav class="crumbs" aria-label="面包屑">
+          <ol><li><a href="../">首页</a></li><li><a href="./">文档中心</a></li><li><span aria-current="page">GameFixKit 使用文档</span></li></ol>
+        </nav>
+        <h1 class="page-title">GameFixKit 使用文档</h1>
+        <p class="page-lead">先以只读方式排查 Windows 游戏运行环境，再按提示决定是否执行修复。</p>
+        <details class="toc-inline">
+          <summary>本页目录</summary>
+          <ol class="toc__list"><li><a href="#install">安装</a></li><li><a href="#start">使用</a></li><li><a href="#verify">文件校验</a></li></ol>
+        </details>
+        <div class="prose">
+          <section>
+<h2 id="install" tabindex="-1">安装 · Windows 10 / 11 x64</h2>
         <p><a href="https://github.com/shanhaiguanwu/shanhaiguanwu.github.io/releases/download/GameFixKit-v0.1.1/GameFixKit-0.1.1-windows-x64-setup.exe">下载 EXE</a> · <a href="https://github.com/shanhaiguanwu/shanhaiguanwu.github.io/releases/download/GameFixKit-v0.1.1/GameFixKit-0.1.1-windows-x64.zip">下载安装 ZIP</a>。ZIP 需要先解压，再运行其中的 EXE。安装包自带 Python 和 Tk，安装后从开始菜单打开。</p>
-        <p class="guide-return"><a href="#page-toc">返回本页目录</a></p>
-      </section>
-      <section aria-labelledby="start">
-        <h2 id="start" tabindex="-1">先体检，再确认修复</h2>
+          </section>
+          <section>
+<h2 id="start" tabindex="-1">先体检，再确认修复</h2>
         <ol>
           <li>进入「环境体检与修复」，先运行只读体检，查看与游戏故障相关的运行库、系统服务等检查结果。</li>
           <li>阅读选中项目的修复说明，再决定是否执行。部分操作需要管理员权限，请按应用提示确认。</li>
           <li>如需撤销设置变更，先在备份记录中核对对应操作和可回滚范围。运行库安装与网络栈重置无法由应用自动撤销。</li>
         </ol>
         <p>商品监控功能需要另行运行本机服务。环境体检可以独立使用。</p>
-        <p class="guide-return"><a href="#page-toc">返回本页目录</a></p>
-      </section>
-      <section aria-labelledby="verify">
-        <h2 id="verify" tabindex="-1">版本与文件校验</h2>
+          </section>
+          <section>
+<h2 id="verify" tabindex="-1">版本与文件校验</h2>
         <p>从 <a href="https://github.com/shanhaiguanwu/shanhaiguanwu.github.io/releases/tag/GameFixKit-v0.1.1">0.1.1 发行页</a> 下载 <code>SHA256SUMS.txt</code>。在下载目录运行以下 PowerShell 命令，将结果与清单里同名文件的 SHA-256 比较。</p>
         <pre><code>Get-FileHash -Algorithm SHA256 .\GameFixKit-0.1.1-windows-x64-setup.exe</code></pre>
         <p>安装包未进行代码签名。0.1.1 发行记录包含安装、启动、只读扫描、自检和卸载的验证范围。</p>
-      </section>
-      <p class="guide-return"><a href="#page-toc">返回本页目录</a></p>
-      <nav class="related-docs" aria-label="项目详细资料">
-        <strong>深入阅读</strong>
-        <a href="../projects/gamefixkit.html">项目详细介绍</a>
-        <a href="../tech/gamefixkit.html">技术文档</a>
-        <a href="../#gamefixkit">下载与版本</a>
-      </nav>
-    </article>
-  </main>
-  <footer class="wrap site-footer">
-    <nav aria-label="其他项目使用文档">
-      <a href="filelens.html">FileLens</a>
-      <a href="qingying.html">清影</a>
-      <a href="fetchdock.html">FetchDock</a>
-    </nav>
-    <a href="https://github.com/shanhaiguanwu/Codex_workspace/blob/main/GameFixKit/README.md">源码与开发文档（GitHub）</a>
-  </footer>
+          </section>
+        </div>
+        <section class="related">
+          <h2 class="related__title">深入阅读</h2>
+          <ul class="related__list"><li><a href="../projects/gamefixkit.html">项目详细介绍</a></li><li><a href="../tech/gamefixkit.html">技术文档</a></li><li><a href="../#gamefixkit">下载与版本</a></li><li><a href="https://github.com/shanhaiguanwu/Codex_workspace/blob/main/GameFixKit/README.md">源码与开发文档（GitHub）<svg class="ico" aria-hidden="true"><use href="#i-ext"/></svg></a></li></ul>
+        </section>
+        <nav class="pager" aria-label="上一页 / 下一页"><a class="pager__item pager__item--prev" href="../projects/gamefixkit.html"><small>上一页</small><span>GameFixKit 项目介绍</span></a><a class="pager__item pager__item--next" href="../tech/gamefixkit.html"><small>下一页</small><span>GameFixKit 技术文档</span></a></nav>
+    </main>
+    <aside class="toc" aria-label="本页目录">
+      <p class="toc__title">本页目录</p>
+      <ol class="toc__list"><li><a href="#install">安装</a></li><li><a href="#start">使用</a></li><li><a href="#verify">文件校验</a></li></ol>
+    </aside>
+    <footer class="footer">
+      <div class="footer__inner">
+        <span>shanhaiguanwu · 文档中心</span>
+        <nav aria-label="站点链接"><a href="../">首页与下载</a><a href="../projects/">项目介绍</a><a href="../docs/">文档中心</a><a href="../tech/">技术文档</a><a href="https://github.com/shanhaiguanwu">GitHub</a></nav>
+      </div>
+    </footer>
+  </div>
 </body>
 </html>

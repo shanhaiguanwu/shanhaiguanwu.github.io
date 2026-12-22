@@ -6,23 +6,99 @@
   <meta name="theme-color" content="#ffffff">
   <meta name="description" content="GameFixKit（游戏环境与选品）项目详细介绍：功能、适用场景、工作流程、设计理念与边界。">
   <title>GameFixKit 项目介绍 · shanhaiguanwu</title>
-  <link rel="stylesheet" href="../assets/article.css">
+  <link rel="stylesheet" href="../assets/site.css">
+  <script src="../assets/site.js" defer></script>
+  <noscript><style>
+    @media (max-width: 1023px) {
+      .layout, .layout--plain { grid-template-columns: minmax(0, 1fr); }
+      .sidebar { position: static; width: auto; height: auto; transform: none; visibility: visible; border-right: 0; border-bottom: 1px solid var(--line); }
+      .topbar__menu { display: none; }
+    }
+  </style></noscript>
 </head>
 <body>
   <a class="skip-link" href="#main">跳到正文</a>
-  <header class="site-head"><div class="wrap"><a class="brand" href="../">shanhaiguanwu</a><nav class="site-nav" aria-label="网站导航"><a href="../projects/" aria-current="page">项目介绍</a><a href="../docs/">文档中心</a><a href="../tech/">技术文档</a><a href="https://github.com/shanhaiguanwu">GitHub <span class="ext" aria-hidden="true">↗</span></a></nav></div></header>
-<nav class="crumbs wrap" aria-label="面包屑"><a href="../">首页</a><span aria-hidden="true">/</span><a href="./">项目介绍</a><span aria-hidden="true">/</span><span aria-current="page">GameFixKit</span></nav>
-<main id="main" class="wrap"><article class="project-story"><header class="project-hero"><p class="eyebrow">04 / 游戏环境与选品</p><h1>GameFixKit</h1><p class="display-lead">先看清系统发生了什么，再由你决定是否修复。GameFixKit 把 Windows 游戏环境体检、经确认的修复与备份回滚放进一个桌面程序；公开版还集成了选品工作台和本机 AI 分析，需要另行准备本机服务或模型。</p><div class="actions"><a class="button" href="../docs/gamefixkit.html">查看使用文档</a><a class="button button--quiet" href="../tech/gamefixkit.html">阅读技术文档</a><a class="text-link" href="../#gamefixkit">回到首页下载</a></div><dl class="facts"><div><dt>平台</dt><dd>Windows 10 / 11 x64</dd></div><div><dt>公开版本</dt><dd>0.1.1</dd></div><div><dt>核心流程</dt><dd>只读体检 → 明确确认 → 修复</dd></div><div><dt>扩展能力</dt><dd>选品工作台 · 本机 AI 分析（需另配服务或模型）</dd></div></dl></header><div class="prose project-preamble"><p>GameFixKit 是 shanhaiguanwu 面向 Windows 10/11 x64 的个人桌面工具。它先以只读方式检查游戏运行环境，说明缺什么、哪里异常、哪些动作可选以及风险如何，再由用户逐项决定是否修复。同一个工作台还提供闲鱼二手选品和本机模型商品分析入口。它不承诺“一键修好”，也不承诺提升帧率；真正贯彻始终的是四个词：可观察、需确认、先备份、可回滚。</p></div><section class="story-section"><div class="story-section__label"><span class="num">01</span><h2>版本与范围</h2></div><div class="story-section__body"><div class="prose"><p>公开下载版为 <strong>0.1.1</strong>，按当前用户安装，自带 Python 与 Tk；安装程序未进行代码签名，下载页另附 <code>SHA256SUMS.txt</code>。公开 0.1.1 安装包已包含环境体检、全部修复计划，以及选品工作台、本地文字与图文分析模块；但<strong>不含</strong> <code>ai-goofish-monitor</code> 监控服务本体，也<strong>不含</strong>本地模型或模型运行器，二者要用户另行准备。因此，公开版可以完成游戏体检、修复和选品界面操作，却不能脱离独立服务直接采集闲鱼数据，也不能脱离已启动的本机模型直接分析。当前仓库中的业务模块与公开包基本一致，差别主要是版本标记、测试、证据、诊断脚本与打包适配，并非另有一批“只有开发版才有”的成品功能。仓库里的测试、证据与 <code>tools/</code> 诊断脚本属于源码资料，不等于应用内的一键修复功能。</p>
+  <svg class="sprite" aria-hidden="true" focusable="false"><symbol id="i-search" viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.25" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12.6 12.6 17 17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol><symbol id="i-menu" viewBox="0 0 20 20"><path d="M3 5.5h14M3 10h14M3 14.5h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol><symbol id="i-arrow" viewBox="0 0 20 20"><path d="M4 10h11.5M11 5.5l4.5 4.5-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-ext" viewBox="0 0 20 20"><path d="M6 14 14 6M7.5 6H14v6.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-chevron" viewBox="0 0 20 20"><path d="M7.5 5.5 12 10l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
+  <header class="topbar">
+    <div class="topbar__inner">
+      <button class="topbar__menu" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="打开目录"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></button>
+      <a class="topbar__brand" href="../">shanhaiguanwu</a>
+      <div class="search" role="search">
+        <label class="sr-only" for="site-search">搜索文档</label>
+        <svg class="search__icon" aria-hidden="true"><use href="#i-search"/></svg>
+        <input id="site-search" class="search__input" type="search" placeholder="搜索文档…" autocomplete="off" spellcheck="false" aria-controls="search-panel" aria-expanded="false">
+        <kbd class="search__key" aria-hidden="true">/</kbd>
+        <div class="search__panel" id="search-panel" role="region" aria-label="搜索结果" hidden></div>
+      </div>
+      <nav class="topbar__nav" aria-label="网站导航"><a href="../projects/" aria-current="true">项目介绍</a><a href="../docs/">文档中心</a><a href="../tech/">技术文档</a><a href="https://github.com/shanhaiguanwu">GitHub <svg class="ico" aria-hidden="true"><use href="#i-ext"/></svg></a></nav>
+    </div>
+  </header>
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <nav class="side" aria-label="文档目录">
+        <div class="side__group">
+          <p class="side__title">总览</p>
+          <ul class="side__list"><li><a class="side__link" href="../">首页与下载</a></li><li><a class="side__link" href="../projects/">项目介绍</a></li><li><a class="side__link" href="../docs/">文档中心</a></li><li><a class="side__link" href="../tech/">技术文档</a></li></ul>
+        </div>
+        <div class="side__group">
+          <p class="side__title">项目</p>
+          <ul class="tree"><li class="tree__item">
+          <details>
+            <summary class="tree__label"><svg class="tree__chevron" aria-hidden="true"><use href="#i-chevron"/></svg><span>FileLens</span></summary>
+            <ul class="tree__sub"><li><a href="../#filelens">下载与版本</a></li><li><a href="../projects/filelens.html">项目介绍</a></li><li><a href="../docs/filelens.html">使用文档</a></li><li><a href="../tech/filelens.html">技术文档</a></li></ul>
+          </details>
+        </li><li class="tree__item">
+          <details>
+            <summary class="tree__label"><svg class="tree__chevron" aria-hidden="true"><use href="#i-chevron"/></svg><span>清影</span></summary>
+            <ul class="tree__sub"><li><a href="../#qingying">下载与版本</a></li><li><a href="../projects/qingying.html">项目介绍</a></li><li><a href="../docs/qingying.html">使用文档</a></li><li><a href="../tech/qingying.html">技术文档</a></li></ul>
+          </details>
+        </li><li class="tree__item">
+          <details>
+            <summary class="tree__label"><svg class="tree__chevron" aria-hidden="true"><use href="#i-chevron"/></svg><span>FetchDock</span></summary>
+            <ul class="tree__sub"><li><a href="../#fetchdock">下载与版本</a></li><li><a href="../projects/fetchdock.html">项目介绍</a></li><li><a href="../docs/fetchdock.html">使用文档</a></li><li><a href="../tech/fetchdock.html">技术文档</a></li></ul>
+          </details>
+        </li><li class="tree__item">
+          <details open>
+            <summary class="tree__label"><svg class="tree__chevron" aria-hidden="true"><use href="#i-chevron"/></svg><span>GameFixKit</span></summary>
+            <ul class="tree__sub"><li><a href="../#gamefixkit">下载与版本</a></li><li><a href="../projects/gamefixkit.html" aria-current="page">项目介绍</a></li><li><a href="../docs/gamefixkit.html">使用文档</a></li><li><a href="../tech/gamefixkit.html">技术文档</a></li></ul>
+          </details>
+        </li></ul>
+        </div>
+        <div class="side__group side__group--ext">
+          <a class="side__link" href="https://github.com/shanhaiguanwu">GitHub <svg class="ico" aria-hidden="true"><use href="#i-ext"/></svg></a>
+        </div>
+      </nav>
+    </aside>
+    <div class="sidebar__backdrop" hidden></div>
+    <main id="main" class="content" tabindex="-1">
+        <nav class="crumbs" aria-label="面包屑">
+          <ol><li><a href="../">首页</a></li><li><a href="./">项目介绍</a></li><li><span aria-current="page">GameFixKit</span></li></ol>
+        </nav>
+        <h1 class="page-title">GameFixKit</h1>
+        <p class="page-lead">先看清系统发生了什么，再由你决定是否修复。GameFixKit 把 Windows 游戏环境体检、经确认的修复与备份回滚放进一个桌面程序；公开版还集成了选品工作台和本机 AI 分析，需要另行准备本机服务或模型。</p>
+        <div class="doc__actions"><a class="btn btn--primary" href="https://github.com/shanhaiguanwu/shanhaiguanwu.github.io/releases/download/GameFixKit-v0.1.1/GameFixKit-0.1.1-windows-x64-setup.exe">下载 Windows 安装程序 <span class="btn__ext">EXE</span></a><a class="btn" href="../docs/gamefixkit.html">查看使用文档</a><a class="btn" href="../tech/gamefixkit.html">阅读技术文档</a></div>
+        <dl class="facts"><div><dt>平台</dt><dd>Windows 10 / 11 x64</dd></div><div><dt>公开版本</dt><dd>0.1.1</dd></div><div><dt>核心流程</dt><dd>只读体检 → 明确确认 → 修复</dd></div><div><dt>扩展能力</dt><dd>选品工作台 · 本机 AI 分析（需另配服务或模型）</dd></div></dl>
+        <details class="toc-inline">
+          <summary>本页目录</summary>
+          <ol class="toc__list"><li><a href="#sec-1">版本与范围</a></li><li><a href="#sec-2">适合处理什么问题</a></li><li><a href="#sec-3">一次典型工作流</a></li><li><a href="#sec-4">主要检查与能力</a></li><li><a href="#sec-5">闲鱼选品与本机分析</a></li><li><a href="#sec-6">安全设计与“不做什么”</a></li><li><a href="#sec-7">使用前提与限制</a></li></ol>
+        </details>
+        <div class="prose">
+          <p>GameFixKit 是 shanhaiguanwu 面向 Windows 10/11 x64 的个人桌面工具。它先以只读方式检查游戏运行环境，说明缺什么、哪里异常、哪些动作可选以及风险如何，再由用户逐项决定是否修复。同一个工作台还提供闲鱼二手选品和本机模型商品分析入口。它不承诺“一键修好”，也不承诺提升帧率；真正贯彻始终的是四个词：可观察、需确认、先备份、可回滚。</p>
+          <h2 id="sec-1">版本与范围</h2>
+          <p>公开下载版为 <strong>0.1.1</strong>，按当前用户安装，自带 Python 与 Tk；安装程序未进行代码签名，下载页另附 <code>SHA256SUMS.txt</code>。公开 0.1.1 安装包已包含环境体检、全部修复计划，以及选品工作台、本地文字与图文分析模块；但<strong>不含</strong> <code>ai-goofish-monitor</code> 监控服务本体，也<strong>不含</strong>本地模型或模型运行器，二者要用户另行准备。因此，公开版可以完成游戏体检、修复和选品界面操作，却不能脱离独立服务直接采集闲鱼数据，也不能脱离已启动的本机模型直接分析。当前仓库中的业务模块与公开包基本一致，差别主要是版本标记、测试、证据、诊断脚本与打包适配，并非另有一批“只有开发版才有”的成品功能。仓库里的测试、证据与 <code>tools/</code> 诊断脚本属于源码资料，不等于应用内的一键修复功能。</p>
 <p>尚未完成或不承诺的事项包括：.NET 运行时自动安装、DirectX SDK 组件下载、扫描报告导出、下载断点续传等。页面文件、DNS、桌面迁移虽已实现，却只提供需要专用确认参数的 CLI 入口，不属于点击即用的基础修复。</p>
-</div></div></section><section class="story-section"><div class="story-section__label"><span class="num">02</span><h2>适合处理什么问题</h2></div><div class="story-section__body"><div class="prose"><p>游戏打不开、提示 <code>d3dx9_xx.dll</code> 缺失或 <code>0xc000007b</code>、声音或手柄异常、登录与联网失败时，原因可能落在运行库、DirectX 旧组件、系统服务、代理或 hosts、DNS 配置上。GameFixKit 把这些线索集中起来，并区分“异常”“可尝试的偏好”和“仅供参考的信息”。例如，缺少可选旧运行库不直接等于故障；某个代理存在也不代表网络错误一定是它造成的。用户应先结合报错、游戏依赖和检查结果判断，而不是把每个警告都当成必须修复的问题。</p>
-</div></div></section><section class="story-section"><div class="story-section__label"><span class="num">03</span><h2>一次典型工作流</h2></div><div class="story-section__body"><div class="prose"><ol>
+          <h2 id="sec-2">适合处理什么问题</h2>
+          <p>游戏打不开、提示 <code>d3dx9_xx.dll</code> 缺失或 <code>0xc000007b</code>、声音或手柄异常、登录与联网失败时，原因可能落在运行库、DirectX 旧组件、系统服务、代理或 hosts、DNS 配置上。GameFixKit 把这些线索集中起来，并区分“异常”“可尝试的偏好”和“仅供参考的信息”。例如，缺少可选旧运行库不直接等于故障；某个代理存在也不代表网络错误一定是它造成的。用户应先结合报错、游戏依赖和检查结果判断，而不是把每个警告都当成必须修复的问题。</p>
+          <h2 id="sec-3">一次典型工作流</h2>
+          <ol>
 <li><strong>只读体检。</strong> 桌面界面点击“开始只读体检”，或在终端运行 <code>python -m gamefixkit scan</code>。检查默认不写系统，也不需要管理员权限。</li>
 <li><strong>看结果和计划。</strong> 阅读状态、说明和可用动作，必要时运行 <code>plan</code> 或查看干跑预览。干跑不建运行目录或备份库、不下载、不执行修复、不修改注册表或服务。</li>
 <li><strong>由用户确认。</strong> 只有选中带修复标记的项目并确认风险后，才会进入写入流程。需要管理员的项目由 Windows UAC 确认；<code>--yes</code> 只跳过普通交互提示，不跳过校验、备份和回读。</li>
 <li><strong>先备份，再执行，再复核。</strong> 写入前的状态先进入 SQLite 备份库；注册表、设置或电源方案写入后读回复核，失败保留记录供恢复。</li>
 <li><strong>按记录回滚。</strong> 在“备份与回滚”查看操作类型与 ID，或使用 CLI。一次修复可能产生多条记录，完整撤销要按 ID 倒序处理相关全部记录；安装器和网络栈重置不能由应用自动撤销。</li>
 </ol>
-</div></div></section><section class="story-section"><div class="story-section__label"><span class="num">04</span><h2>主要检查与能力</h2></div><div class="story-section__body"><div class="prose"><div class="table-wrap"><table>
+          <h2 id="sec-4">主要检查与能力</h2>
+          <div class="table-wrap"><table>
 <thead>
 <tr>
 <th>领域</th>
@@ -59,17 +135,39 @@
 </tbody>
 </table></div>
 <p>以上计划共 49 个：11 个基础/电源/配置计划、37 个可选设置计划、1 个游戏加速组合。设置项是兼容性或偏好，不是故障；缺失或类型不符就跳过，不自动创建。</p>
-</div></div></section><section class="story-section"><div class="story-section__label"><span class="num">05</span><h2>闲鱼选品与本机分析</h2></div><div class="story-section__body"><div class="prose"><p>闲鱼选品工作台用于管理结果、任务、账号、模型与通知设置、日志和提示词，包含价格统计与趋势、商品/卖家/分析详情、确认后导出等。它需要单独部署并运行 <code>ai-goofish-monitor</code>，桌面只连接 <code>127.0.0.1:8000</code>；闲鱼登录仍在浏览器完成。业务数据由监控服务保存，系统修复备份库不接管这些数据。</p>
+          <h2 id="sec-5">闲鱼选品与本机分析</h2>
+          <p>闲鱼选品工作台用于管理结果、任务、账号、模型与通知设置、日志和提示词，包含价格统计与趋势、商品/卖家/分析详情、确认后导出等。它需要单独部署并运行 <code>ai-goofish-monitor</code>，桌面只连接 <code>127.0.0.1:8000</code>；闲鱼登录仍在浏览器完成。业务数据由监控服务保存，系统修复备份库不接管这些数据。</p>
 <p>本机商品分析是独立于监控端云端配置的显式入口。用户选择商品，核对实际发送的文字快照，再确认发送；文字和图文模式分开确认。它只接受无鉴权的回环 HTTP 接口，不读取监控端 <code>.env</code> 或云端密钥，不跟随重定向，不自动回退到云端。图文模式一次只处理一张允许来源的商品图：图片先经确认加载，在内存中缩至最长边 512 像素并转为无源元数据的 PNG，再由用户确认发给支持视觉的模型。图片、分析正文和结果只存在当前窗口，关闭即清除；失败或超时不冒充“不推荐”。应用不下载、安装、启动模型，模型服务及已下载模型由用户准备。回环只能限制应用把请求发向哪里，不能证明第三方模型运行器不会自行外传，细小文字、成色、真伪和维修历史也仍需人工核实。</p>
-</div></div></section><section class="story-section"><div class="story-section__label"><span class="num">06</span><h2>安全设计与“不做什么”</h2></div><div class="story-section__body"><div class="prose"><ul>
+          <h2 id="sec-6">安全设计与“不做什么”</h2>
+          <ul>
 <li><strong>不静默下载执行。</strong> 修复安装器只来自目录中的微软官方 HTTPS 地址，或用户指定的本地离线包；离线目录缺包时直接失败，不回退联网或缓存。执行前计算 SHA-256、检查 Authenticode，非有效签名默认中止，只有显式 <code>--allow-unpinned</code> 才放行。</li>
 <li><strong>不越过用户做高风险选择。</strong> 网络栈重置、页面文件、DNS、桌面迁移各有独立参数并要求再次确认，<code>--yes</code> 不能绕过；界面不执行这些高风险配置。</li>
 <li><strong>不删注册表键、不改 ACL、不删服务、不批量禁用计划任务、不碰杀毒软件。</strong> 工具只改白名单内的值、启动类型或特定文件，且尽量先保存原始字节、类型和顺序。</li>
 <li><strong>不把回滚说得比实际更强。</strong> 安装器只记录来源、摘要与参数；网络栈重置只留 Winsock 目录线索，两者均不自动撤销。页面文件只恢复配置，不恢复物理文件或运行态；DNS 回滚不能撤销已经发生的临时断网；服务回滚恢复启动类型，不强制停止已启动的服务。</li>
 <li><strong>不把模型当权威，也不让模型输出变成动作。</strong> 模型结果是只读文本，不执行其中的链接或指令，不写回原分析，不自动通知、批量重评或切换云端；依赖宿主权限的本地接口也不宣称提供完整沙箱隔离。</li>
 </ul>
-</div></div></section><section class="story-section"><div class="story-section__label"><span class="num">07</span><h2>使用前提与限制</h2></div><div class="story-section__body"><div class="prose"><p>项目以个人使用为定位，界面为中文。自动化验收主要在 Windows 11 环境完成，README 虽标注 Windows 10/11 x64，Windows 10 差异仍未单独验收；公开安装程序未签名，需要用户自行核对下载页校验值。自动化没有真实执行 VC++/DirectX 安装、网络栈重置或页面文件切换，也没有完成真实闲鱼采集、图片 CDN、模型推理和通知端到端验收。它适合愿意阅读说明、按需选择可逆修复的人，不适合期待无人值守“全自动优化”或与 RepairMaster 逐项等价的用户。</p>
-</div></div></section><nav class="next-steps" aria-label="继续阅读"><a class="next-card" href="../docs/gamefixkit.html"><small>使用文档</small><strong>安装与日常使用</strong><span>安装、只读体检、确认修复与回滚边界。</span><span class="go">查看使用文档 →</span></a><a class="next-card" href="../tech/gamefixkit.html"><small>技术文档</small><strong>架构、实现与验证</strong><span>体检与修复管线、权限与备份模型、安全边界，以及选品工作台和本机 AI 分析。</span><span class="go">阅读技术文档 →</span></a><a class="next-card" href="https://github.com/shanhaiguanwu/Codex_workspace/tree/main/GameFixKit"><small>GitHub</small><strong>源码与官方资料</strong><span>查看 README、源码、原始验证记录与发行说明。</span><span class="go">打开官方仓库 ↗</span></a></nav></article></main>
-<footer class="site-foot"><div class="wrap"><span>shanhaiguanwu · 项目介绍</span><nav aria-label="站点链接"><a href="../">首页与下载</a><a href="../projects/">项目介绍</a><a href="../docs/">文档中心</a><a href="../tech/">技术文档</a><a href="https://github.com/shanhaiguanwu">GitHub</a></nav></div></footer>
+          <h2 id="sec-7">使用前提与限制</h2>
+          <p>项目以个人使用为定位，界面为中文。自动化验收主要在 Windows 11 环境完成，README 虽标注 Windows 10/11 x64，Windows 10 差异仍未单独验收；公开安装程序未签名，需要用户自行核对下载页校验值。自动化没有真实执行 VC++/DirectX 安装、网络栈重置或页面文件切换，也没有完成真实闲鱼采集、图片 CDN、模型推理和通知端到端验收。它适合愿意阅读说明、按需选择可逆修复的人，不适合期待无人值守“全自动优化”或与 RepairMaster 逐项等价的用户。</p>
+        </div>
+        <section class="continue">
+          <h2 class="continue__title">继续阅读</h2>
+          <div class="cards cards--three">
+          <a class="card" href="../docs/gamefixkit.html"><span class="card__title">使用文档<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></span><span class="card__tagline">安装与日常使用</span><span class="card__text">安装、只读体检、确认修复与回滚边界。</span></a>
+          <a class="card" href="../tech/gamefixkit.html"><span class="card__title">技术文档<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></span><span class="card__tagline">架构、实现与验证</span><span class="card__text">体检与修复管线、权限与备份模型、安全边界，以及选品工作台和本机 AI 分析。</span></a>
+          <a class="card" href="https://github.com/shanhaiguanwu/Codex_workspace/tree/main/GameFixKit"><span class="card__title">GitHub<svg class="ico" aria-hidden="true"><use href="#i-ext"/></svg></span><span class="card__tagline">源码与官方资料</span><span class="card__text">查看 README、源码、原始验证记录与发行说明。</span></a>
+          </div>
+        </section>
+    </main>
+    <aside class="toc" aria-label="本页目录">
+      <p class="toc__title">本页目录</p>
+      <ol class="toc__list"><li><a href="#sec-1">版本与范围</a></li><li><a href="#sec-2">适合处理什么问题</a></li><li><a href="#sec-3">一次典型工作流</a></li><li><a href="#sec-4">主要检查与能力</a></li><li><a href="#sec-5">闲鱼选品与本机分析</a></li><li><a href="#sec-6">安全设计与“不做什么”</a></li><li><a href="#sec-7">使用前提与限制</a></li></ol>
+    </aside>
+    <footer class="footer">
+      <div class="footer__inner">
+        <span>shanhaiguanwu · 项目介绍</span>
+        <nav aria-label="站点链接"><a href="../">首页与下载</a><a href="../projects/">项目介绍</a><a href="../docs/">文档中心</a><a href="../tech/">技术文档</a><a href="https://github.com/shanhaiguanwu">GitHub</a></nav>
+      </div>
+    </footer>
+  </div>
 </body>
 </html>

@@ -6,14 +6,84 @@
   <meta name="theme-color" content="#ffffff">
   <meta name="description" content="FileLens 完整技术文档：架构、模块职责、关键流程、数据与安全边界、构建、测试和发布。">
   <title>FileLens 技术文档 · shanhaiguanwu</title>
-  <link rel="stylesheet" href="../assets/article.css">
-  <script src="../assets/article.js" defer></script>
+  <link rel="stylesheet" href="../assets/site.css">
+  <script src="../assets/site.js" defer></script>
+  <noscript><style>
+    @media (max-width: 1023px) {
+      .layout, .layout--plain { grid-template-columns: minmax(0, 1fr); }
+      .sidebar { position: static; width: auto; height: auto; transform: none; visibility: visible; border-right: 0; border-bottom: 1px solid var(--line); }
+      .topbar__menu { display: none; }
+    }
+  </style></noscript>
 </head>
 <body>
   <a class="skip-link" href="#main">跳到正文</a>
-  <header class="site-head"><div class="wrap"><a class="brand" href="../">shanhaiguanwu</a><nav class="site-nav" aria-label="网站导航"><a href="../projects/">项目介绍</a><a href="../docs/">文档中心</a><a href="../tech/" aria-current="page">技术文档</a><a href="https://github.com/shanhaiguanwu">GitHub <span class="ext" aria-hidden="true">↗</span></a></nav></div></header>
-<nav class="crumbs wrap" aria-label="面包屑"><a href="../">首页</a><span aria-hidden="true">/</span><a href="./">技术文档</a><span aria-hidden="true">/</span><span aria-current="page">FileLens 技术文档</span></nav>
-<main id="main" class="wrap"><header class="doc-hero"><p class="eyebrow">Technical document · 01</p><h1 class="display-title">FileLens 技术文档</h1><p class="display-lead">从 C# 桌面壳到 Python 本地处理进程：了解 FileLens 如何组织格式识别、分页渲染、OCR、截图与缓存，以及它怎样说明资源上限和失败边界。</p><div class="doc-meta"><span>公开版 1.3.4</span><span>Windows 11 x64</span><span>资料整理 2026-12-22</span></div></header><div class="doc-layout"><aside class="doc-sidebar" aria-label="文档导航"><nav class="doc-toc" aria-label="本页目录"><div class="doc-toc__title">本页目录</div><ol><li><a href="#sec-1">1. 版本基线与资料口径</a></li><li><a href="#sec-2">2. 架构总览</a></li><li><a href="#sec-3">3. 模块职责</a></li><li><a href="#sec-4">4. 主要流程</a></li><li><a href="#sec-5">5. 数据、缓存与资源控制</a></li><li><a href="#sec-6">6. 关键实现细节与可靠性</a></li><li><a href="#sec-7">7. 构建与运行</a></li><li><a href="#sec-8">8. 测试与验收矩阵</a></li><li><a href="#sec-9">9. 发布</a></li><li><a href="#sec-10">10. 安全边界与已知限制</a></li><li><a href="#sec-11">11. 扩展与维护注意事项</a></li><li><a href="#sec-12">12. 资料口径差异与实现边界</a></li><li><a href="#sec-13">参考源文件</a></li></ol></nav><div class="doc-aside-links" aria-label="相关页面与资料"><a href="../projects/filelens.html">项目详细介绍</a><a href="../docs/filelens.html">使用文档</a><a href="https://github.com/shanhaiguanwu/Codex_workspace/tree/main/FileLens">GitHub 源码 ↗</a><a href="https://github.com/shanhaiguanwu/Codex_workspace/blob/main/FileLens/README.md">官方 README ↗</a><a href="https://github.com/shanhaiguanwu/Codex_workspace/blob/main/FileLens/FORMAT-SUPPORT.md">格式支持与校验 ↗</a><a href="https://github.com/shanhaiguanwu/Codex_workspace/blob/main/FileLens/release/README.md">打包与发布 ↗</a><a href="https://github.com/shanhaiguanwu/Codex_workspace/blob/main/FileLens/release/RELEASE-1.3.4.md">1.3.4 更新记录 ↗</a></div></aside><article class="prose doc-body"><aside class="note"><strong>文档基线</strong>　本文依据 <a href="https://github.com/shanhaiguanwu/Codex_workspace/tree/main/FileLens">FileLens 官方仓库</a>的公开 README、设计文档与 1.3.4 发布记录整理。文中区分当前已完成的能力、验证范围与设计限制；早期规划文档中未落地的设想不作为现有功能描述。</aside><h2 id="sec-1">1. 版本基线与资料口径</h2>
+  <svg class="sprite" aria-hidden="true" focusable="false"><symbol id="i-search" viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.25" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12.6 12.6 17 17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol><symbol id="i-menu" viewBox="0 0 20 20"><path d="M3 5.5h14M3 10h14M3 14.5h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol><symbol id="i-arrow" viewBox="0 0 20 20"><path d="M4 10h11.5M11 5.5l4.5 4.5-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-ext" viewBox="0 0 20 20"><path d="M6 14 14 6M7.5 6H14v6.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-chevron" viewBox="0 0 20 20"><path d="M7.5 5.5 12 10l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
+  <header class="topbar">
+    <div class="topbar__inner">
+      <button class="topbar__menu" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="打开目录"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></button>
+      <a class="topbar__brand" href="../">shanhaiguanwu</a>
+      <div class="search" role="search">
+        <label class="sr-only" for="site-search">搜索文档</label>
+        <svg class="search__icon" aria-hidden="true"><use href="#i-search"/></svg>
+        <input id="site-search" class="search__input" type="search" placeholder="搜索文档…" autocomplete="off" spellcheck="false" aria-controls="search-panel" aria-expanded="false">
+        <kbd class="search__key" aria-hidden="true">/</kbd>
+        <div class="search__panel" id="search-panel" role="region" aria-label="搜索结果" hidden></div>
+      </div>
+      <nav class="topbar__nav" aria-label="网站导航"><a href="../projects/">项目介绍</a><a href="../docs/">文档中心</a><a href="../tech/" aria-current="true">技术文档</a><a href="https://github.com/shanhaiguanwu">GitHub <svg class="ico" aria-hidden="true"><use href="#i-ext"/></svg></a></nav>
+    </div>
+  </header>
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <nav class="side" aria-label="文档目录">
+        <div class="side__group">
+          <p class="side__title">总览</p>
+          <ul class="side__list"><li><a class="side__link" href="../">首页与下载</a></li><li><a class="side__link" href="../projects/">项目介绍</a></li><li><a class="side__link" href="../docs/">文档中心</a></li><li><a class="side__link" href="../tech/">技术文档</a></li></ul>
+        </div>
+        <div class="side__group">
+          <p class="side__title">项目</p>
+          <ul class="tree"><li class="tree__item">
+          <details open>
+            <summary class="tree__label"><svg class="tree__chevron" aria-hidden="true"><use href="#i-chevron"/></svg><span>FileLens</span></summary>
+            <ul class="tree__sub"><li><a href="../#filelens">下载与版本</a></li><li><a href="../projects/filelens.html">项目介绍</a></li><li><a href="../docs/filelens.html">使用文档</a></li><li><a href="../tech/filelens.html" aria-current="page">技术文档</a></li></ul>
+          </details>
+        </li><li class="tree__item">
+          <details>
+            <summary class="tree__label"><svg class="tree__chevron" aria-hidden="true"><use href="#i-chevron"/></svg><span>清影</span></summary>
+            <ul class="tree__sub"><li><a href="../#qingying">下载与版本</a></li><li><a href="../projects/qingying.html">项目介绍</a></li><li><a href="../docs/qingying.html">使用文档</a></li><li><a href="../tech/qingying.html">技术文档</a></li></ul>
+          </details>
+        </li><li class="tree__item">
+          <details>
+            <summary class="tree__label"><svg class="tree__chevron" aria-hidden="true"><use href="#i-chevron"/></svg><span>FetchDock</span></summary>
+            <ul class="tree__sub"><li><a href="../#fetchdock">下载与版本</a></li><li><a href="../projects/fetchdock.html">项目介绍</a></li><li><a href="../docs/fetchdock.html">使用文档</a></li><li><a href="../tech/fetchdock.html">技术文档</a></li></ul>
+          </details>
+        </li><li class="tree__item">
+          <details>
+            <summary class="tree__label"><svg class="tree__chevron" aria-hidden="true"><use href="#i-chevron"/></svg><span>GameFixKit</span></summary>
+            <ul class="tree__sub"><li><a href="../#gamefixkit">下载与版本</a></li><li><a href="../projects/gamefixkit.html">项目介绍</a></li><li><a href="../docs/gamefixkit.html">使用文档</a></li><li><a href="../tech/gamefixkit.html">技术文档</a></li></ul>
+          </details>
+        </li></ul>
+        </div>
+        <div class="side__group side__group--ext">
+          <a class="side__link" href="https://github.com/shanhaiguanwu">GitHub <svg class="ico" aria-hidden="true"><use href="#i-ext"/></svg></a>
+        </div>
+      </nav>
+    </aside>
+    <div class="sidebar__backdrop" hidden></div>
+    <main id="main" class="content" tabindex="-1">
+        <nav class="crumbs" aria-label="面包屑">
+          <ol><li><a href="../">首页</a></li><li><a href="./">技术文档</a></li><li><span aria-current="page">FileLens 技术文档</span></li></ol>
+        </nav>
+        <h1 class="page-title">FileLens 技术文档</h1>
+        <p class="page-lead">从 C# 桌面壳到 Python 本地处理进程：了解 FileLens 如何组织格式识别、分页渲染、OCR、截图与缓存，以及它怎样说明资源上限和失败边界。</p>
+        <ul class="doc__meta"><li>公开版 1.3.4</li><li>Windows 11 x64</li><li>资料整理 2026-12-22</li></ul>
+        <details class="toc-inline">
+          <summary>本页目录</summary>
+          <ol class="toc__list"><li><a href="#sec-1">1. 版本基线与资料口径</a></li><li><a href="#sec-2">2. 架构总览</a></li><li><a href="#sec-3">3. 模块职责</a></li><li><a href="#sec-4">4. 主要流程</a></li><li><a href="#sec-5">5. 数据、缓存与资源控制</a></li><li><a href="#sec-6">6. 关键实现细节与可靠性</a></li><li><a href="#sec-7">7. 构建与运行</a></li><li><a href="#sec-8">8. 测试与验收矩阵</a></li><li><a href="#sec-9">9. 发布</a></li><li><a href="#sec-10">10. 安全边界与已知限制</a></li><li><a href="#sec-11">11. 扩展与维护注意事项</a></li><li><a href="#sec-12">12. 资料口径差异与实现边界</a></li><li><a href="#sec-13">参考源文件</a></li></ol>
+        </details>
+        <div class="prose">
+          <aside class="note"><strong>文档基线</strong>　本文依据 <a href="https://github.com/shanhaiguanwu/Codex_workspace/tree/main/FileLens">FileLens 官方仓库</a>的公开 README、设计文档与 1.3.4 发布记录整理。文中区分当前已完成的能力、验证范围与设计限制；早期规划文档中未落地的设想不作为现有功能描述。</aside>
+          <h2 id="sec-1">1. 版本基线与资料口径</h2>
 <p>本文依据 FileLens 官方仓库的公开资料撰写，描述<strong>公开版 1.3.4</strong>的实现。除特别注明外，技术细节以当前源码、<code>README.md</code> 和发布说明为准；“规划”“初稿”类文档只用于解释来源或后续设想，不视为已发布能力。</p>
 <div class="table-wrap"><table>
 <thead>
@@ -314,7 +384,25 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 <li><code>modern-menu/README.md</code>、<code>modern-menu/FileLensShell.cpp</code></li>
 <li><code>Tests.*.cs</code>、<code>test_*.py</code></li>
 </ul>
-<div class="doc-footline"><span>资料截至 2026-12-22；实现细节以官方源码为准。</span><a href="../projects/filelens.html">← 返回 FileLens 项目介绍</a></div></article></div></main>
-<footer class="site-foot"><div class="wrap"><span>shanhaiguanwu · 技术文档</span><nav aria-label="站点链接"><a href="../">首页与下载</a><a href="../projects/">项目介绍</a><a href="../docs/">文档中心</a><a href="../tech/">技术文档</a><a href="https://github.com/shanhaiguanwu">GitHub</a></nav></div></footer>
+
+          <p class="doc-footnote">资料截至 2026-12-22；实现细节以官方源码为准。</p>
+        </div>
+        <section class="related">
+          <h2 class="related__title">相关页面与资料</h2>
+          <ul class="related__list"><li><a href="../projects/filelens.html">项目详细介绍<svg class="ico" aria-hidden="true"><use href="#i-ext"/></svg></a></li><li><a href="../docs/filelens.html">使用文档<svg class="ico" aria-hidden="true"><use href="#i-ext"/></svg></a></li><li><a href="https://github.com/shanhaiguanwu/Codex_workspace/tree/main/FileLens">GitHub 源码<svg class="ico" aria-hidden="true"><use href="#i-ext"/></svg></a></li><li><a href="https://github.com/shanhaiguanwu/Codex_workspace/blob/main/FileLens/README.md">官方 README<svg class="ico" aria-hidden="true"><use href="#i-ext"/></svg></a></li><li><a href="https://github.com/shanhaiguanwu/Codex_workspace/blob/main/FileLens/FORMAT-SUPPORT.md">格式支持与校验<svg class="ico" aria-hidden="true"><use href="#i-ext"/></svg></a></li><li><a href="https://github.com/shanhaiguanwu/Codex_workspace/blob/main/FileLens/release/README.md">打包与发布<svg class="ico" aria-hidden="true"><use href="#i-ext"/></svg></a></li><li><a href="https://github.com/shanhaiguanwu/Codex_workspace/blob/main/FileLens/release/RELEASE-1.3.4.md">1.3.4 更新记录<svg class="ico" aria-hidden="true"><use href="#i-ext"/></svg></a></li></ul>
+        </section>
+        <nav class="pager" aria-label="上一页 / 下一页"><a class="pager__item pager__item--prev" href="../docs/filelens.html"><small>上一页</small><span>FileLens 使用文档</span></a><a class="pager__item pager__item--next" href="../projects/qingying.html"><small>下一页</small><span>清影 项目介绍</span></a></nav>
+    </main>
+    <aside class="toc" aria-label="本页目录">
+      <p class="toc__title">本页目录</p>
+      <ol class="toc__list"><li><a href="#sec-1">1. 版本基线与资料口径</a></li><li><a href="#sec-2">2. 架构总览</a></li><li><a href="#sec-3">3. 模块职责</a></li><li><a href="#sec-4">4. 主要流程</a></li><li><a href="#sec-5">5. 数据、缓存与资源控制</a></li><li><a href="#sec-6">6. 关键实现细节与可靠性</a></li><li><a href="#sec-7">7. 构建与运行</a></li><li><a href="#sec-8">8. 测试与验收矩阵</a></li><li><a href="#sec-9">9. 发布</a></li><li><a href="#sec-10">10. 安全边界与已知限制</a></li><li><a href="#sec-11">11. 扩展与维护注意事项</a></li><li><a href="#sec-12">12. 资料口径差异与实现边界</a></li><li><a href="#sec-13">参考源文件</a></li></ol>
+    </aside>
+    <footer class="footer">
+      <div class="footer__inner">
+        <span>shanhaiguanwu · 技术文档</span>
+        <nav aria-label="站点链接"><a href="../">首页与下载</a><a href="../projects/">项目介绍</a><a href="../docs/">文档中心</a><a href="../tech/">技术文档</a><a href="https://github.com/shanhaiguanwu">GitHub</a></nav>
+      </div>
+    </footer>
+  </div>
 </body>
 </html>

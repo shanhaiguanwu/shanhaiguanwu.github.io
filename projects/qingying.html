@@ -6,23 +6,97 @@
   <meta name="theme-color" content="#ffffff">
   <meta name="description" content="清影（播放与个人片库）项目详细介绍：功能、适用场景、工作流程、设计理念与边界。">
   <title>清影 项目介绍 · shanhaiguanwu</title>
-  <link rel="stylesheet" href="../assets/article.css">
+  <link rel="stylesheet" href="../assets/site.css">
+  <script src="../assets/site.js" defer></script>
+  <noscript><style>
+    @media (max-width: 1023px) {
+      .layout, .layout--plain { grid-template-columns: minmax(0, 1fr); }
+      .sidebar { position: static; width: auto; height: auto; transform: none; visibility: visible; border-right: 0; border-bottom: 1px solid var(--line); }
+      .topbar__menu { display: none; }
+    }
+  </style></noscript>
 </head>
 <body>
   <a class="skip-link" href="#main">跳到正文</a>
-  <header class="site-head"><div class="wrap"><a class="brand" href="../">shanhaiguanwu</a><nav class="site-nav" aria-label="网站导航"><a href="../projects/" aria-current="page">项目介绍</a><a href="../docs/">文档中心</a><a href="../tech/">技术文档</a><a href="https://github.com/shanhaiguanwu">GitHub <span class="ext" aria-hidden="true">↗</span></a></nav></div></header>
-<nav class="crumbs wrap" aria-label="面包屑"><a href="../">首页</a><span aria-hidden="true">/</span><a href="./">项目介绍</a><span aria-hidden="true">/</span><span aria-current="page">清影</span></nav>
-<main id="main" class="wrap"><article class="project-story"><header class="project-hero"><p class="eyebrow">02 / 播放与个人片库</p><h1>清影</h1><p class="display-lead">把多个点播片源、线路与个人片库放进一个入口。清影是面向 Android 与 Windows 的 Flutter 影视客户端，也让失败后的播放恢复成为可解释、可取消的过程。</p><div class="actions"><a class="button" href="../docs/qingying.html">查看使用文档</a><a class="button button--quiet" href="../tech/qingying.html">阅读技术文档</a><a class="text-link" href="../#qingying">回到首页下载</a></div><dl class="facts"><div><dt>平台</dt><dd>Android 7.0+ / Windows 10、11 x64</dd></div><div><dt>Android 版本</dt><dd>1.1.0.37（构建 37）</dd></div><div><dt>Windows 版本</dt><dd>1.1.0.32（构建 32）</dd></div><div><dt>技术底座</dt><dd>Flutter · MediaKit</dd></div></dl></header><section class="story-section"><div class="story-section__label"><span class="num">01</span><h2>清影是什么</h2></div><div class="story-section__body"><div class="prose"><p>清影是一款基于 Flutter 的影视点播与个人片库客户端，支持 Android 和 Windows。它不生产或运营影视内容，而是把使用者可访问的多个点播片源汇聚到一个入口：先找片，再把影片、剧集、观看位置和离线内容留在本地，让下一次打开更容易接着看。</p>
+  <svg class="sprite" aria-hidden="true" focusable="false"><symbol id="i-search" viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.25" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12.6 12.6 17 17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol><symbol id="i-menu" viewBox="0 0 20 20"><path d="M3 5.5h14M3 10h14M3 14.5h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol><symbol id="i-arrow" viewBox="0 0 20 20"><path d="M4 10h11.5M11 5.5l4.5 4.5-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-ext" viewBox="0 0 20 20"><path d="M6 14 14 6M7.5 6H14v6.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-chevron" viewBox="0 0 20 20"><path d="M7.5 5.5 12 10l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
+  <header class="topbar">
+    <div class="topbar__inner">
+      <button class="topbar__menu" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="打开目录"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></button>
+      <a class="topbar__brand" href="../">shanhaiguanwu</a>
+      <div class="search" role="search">
+        <label class="sr-only" for="site-search">搜索文档</label>
+        <svg class="search__icon" aria-hidden="true"><use href="#i-search"/></svg>
+        <input id="site-search" class="search__input" type="search" placeholder="搜索文档…" autocomplete="off" spellcheck="false" aria-controls="search-panel" aria-expanded="false">
+        <kbd class="search__key" aria-hidden="true">/</kbd>
+        <div class="search__panel" id="search-panel" role="region" aria-label="搜索结果" hidden></div>
+      </div>
+      <nav class="topbar__nav" aria-label="网站导航"><a href="../projects/" aria-current="true">项目介绍</a><a href="../docs/">文档中心</a><a href="../tech/">技术文档</a><a href="https://github.com/shanhaiguanwu">GitHub <svg class="ico" aria-hidden="true"><use href="#i-ext"/></svg></a></nav>
+    </div>
+  </header>
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <nav class="side" aria-label="文档目录">
+        <div class="side__group">
+          <p class="side__title">总览</p>
+          <ul class="side__list"><li><a class="side__link" href="../">首页与下载</a></li><li><a class="side__link" href="../projects/">项目介绍</a></li><li><a class="side__link" href="../docs/">文档中心</a></li><li><a class="side__link" href="../tech/">技术文档</a></li></ul>
+        </div>
+        <div class="side__group">
+          <p class="side__title">项目</p>
+          <ul class="tree"><li class="tree__item">
+          <details>
+            <summary class="tree__label"><svg class="tree__chevron" aria-hidden="true"><use href="#i-chevron"/></svg><span>FileLens</span></summary>
+            <ul class="tree__sub"><li><a href="../#filelens">下载与版本</a></li><li><a href="../projects/filelens.html">项目介绍</a></li><li><a href="../docs/filelens.html">使用文档</a></li><li><a href="../tech/filelens.html">技术文档</a></li></ul>
+          </details>
+        </li><li class="tree__item">
+          <details open>
+            <summary class="tree__label"><svg class="tree__chevron" aria-hidden="true"><use href="#i-chevron"/></svg><span>清影</span></summary>
+            <ul class="tree__sub"><li><a href="../#qingying">下载与版本</a></li><li><a href="../projects/qingying.html" aria-current="page">项目介绍</a></li><li><a href="../docs/qingying.html">使用文档</a></li><li><a href="../tech/qingying.html">技术文档</a></li></ul>
+          </details>
+        </li><li class="tree__item">
+          <details>
+            <summary class="tree__label"><svg class="tree__chevron" aria-hidden="true"><use href="#i-chevron"/></svg><span>FetchDock</span></summary>
+            <ul class="tree__sub"><li><a href="../#fetchdock">下载与版本</a></li><li><a href="../projects/fetchdock.html">项目介绍</a></li><li><a href="../docs/fetchdock.html">使用文档</a></li><li><a href="../tech/fetchdock.html">技术文档</a></li></ul>
+          </details>
+        </li><li class="tree__item">
+          <details>
+            <summary class="tree__label"><svg class="tree__chevron" aria-hidden="true"><use href="#i-chevron"/></svg><span>GameFixKit</span></summary>
+            <ul class="tree__sub"><li><a href="../#gamefixkit">下载与版本</a></li><li><a href="../projects/gamefixkit.html">项目介绍</a></li><li><a href="../docs/gamefixkit.html">使用文档</a></li><li><a href="../tech/gamefixkit.html">技术文档</a></li></ul>
+          </details>
+        </li></ul>
+        </div>
+        <div class="side__group side__group--ext">
+          <a class="side__link" href="https://github.com/shanhaiguanwu">GitHub <svg class="ico" aria-hidden="true"><use href="#i-ext"/></svg></a>
+        </div>
+      </nav>
+    </aside>
+    <div class="sidebar__backdrop" hidden></div>
+    <main id="main" class="content" tabindex="-1">
+        <nav class="crumbs" aria-label="面包屑">
+          <ol><li><a href="../">首页</a></li><li><a href="./">项目介绍</a></li><li><span aria-current="page">清影</span></li></ol>
+        </nav>
+        <h1 class="page-title">清影</h1>
+        <p class="page-lead">把多个点播片源、线路与个人片库放进一个入口。清影是面向 Android 与 Windows 的 Flutter 影视客户端，也让失败后的播放恢复成为可解释、可取消的过程。</p>
+        <div class="doc__actions"><a class="btn btn--primary" href="https://github.com/shanhaiguanwu/qingying/releases/download/qingying-v1.1.0-37/qingying-1.1.0-37-release.apk">下载 Android 安装包 <span class="btn__ext">APK</span></a><a class="btn btn--primary" href="https://github.com/shanhaiguanwu/qingying/releases/download/qingying-windows-v1.1.0-32/Qingying-1.1.0-windows-x64-setup.exe">下载 Windows 安装程序 <span class="btn__ext">EXE</span></a><a class="btn" href="../docs/qingying.html">查看使用文档</a><a class="btn" href="../tech/qingying.html">阅读技术文档</a></div>
+        <dl class="facts"><div><dt>平台</dt><dd>Android 7.0+ / Windows 10、11 x64</dd></div><div><dt>Android 版本</dt><dd>1.1.0.37（构建 37）</dd></div><div><dt>Windows 版本</dt><dd>1.1.0.32（构建 32）</dd></div><div><dt>技术底座</dt><dd>Flutter · MediaKit</dd></div></dl>
+        <details class="toc-inline">
+          <summary>本页目录</summary>
+          <ol class="toc__list"><li><a href="#sec-1">清影是什么</a></li><li><a href="#sec-2">适合哪些人</a></li><li><a href="#sec-3">核心能力</a></li><li><a href="#sec-4">一条典型使用流程</a></li><li><a href="#sec-5">Android 与 Windows 的差异</a></li><li><a href="#sec-6">设计取舍与边界</a></li><li><a href="#sec-7">当前版本</a></li></ol>
+        </details>
+        <div class="prose">
+          <h2 id="sec-1">清影是什么</h2>
+          <p>清影是一款基于 Flutter 的影视点播与个人片库客户端，支持 Android 和 Windows。它不生产或运营影视内容，而是把使用者可访问的多个点播片源汇聚到一个入口：先找片，再把影片、剧集、观看位置和离线内容留在本地，让下一次打开更容易接着看。</p>
 <p>它更像一层面向观影的客户端：上层负责发现与播放，下层负责片库、缓存和恢复。当前正式版包含多片源检索、线路切换、续播、Android 后台下载、画中画、DLNA 控制、广告段过滤和播放恢复中心等能力。</p>
 <p>清影自身不包含广告或行为统计 SDK，但这不等于外部片源没有广告。客户端只在可识别的范围内过滤或标记广告，不能承诺所有片源“绝对无广告”。</p>
-</div></div></section><section class="story-section"><div class="story-section__label"><span class="num">02</span><h2>适合哪些人</h2></div><div class="story-section__body"><div class="prose"><ul>
+          <h2 id="sec-2">适合哪些人</h2>
+          <ul>
 <li>手头有多个可用点播片源，希望一次搜索、在同一详情页比较线路和选集的人；</li>
 <li>同时在手机与 Windows 电脑观看，希望两端操作习惯相近的人；</li>
 <li>重视本地片库，希望收藏、历史、继续观看和缓存集中管理的人；</li>
 <li>经常遇到链接过期、单线失败或播放卡住，希望尽量保留影片、集数和进度再找线路的人。</li>
 </ul>
 <p>它不提供或托管影视内容，也不适合主要观看直播或 DRM 流媒体、要求所有广告都被可靠去除，或要求全量片库自动云端同步的人。原片源账号、评论、弹幕、云收藏和云历史属于需要对应服务支持的附加能力，目前仍需更多真实环境验收。</p>
-</div></div></section><section class="story-section"><div class="story-section__label"><span class="num">03</span><h2>核心能力</h2></div><div class="story-section__body"><div class="prose"><div class="table-wrap"><table>
+          <h2 id="sec-3">核心能力</h2>
+          <div class="table-wrap"><table>
 <thead>
 <tr>
 <th>方面</th>
@@ -74,7 +148,8 @@
 </tbody>
 </table></div>
 <p>当前版本的播放恢复中心最值得关注。过去失败后常只有“重试”或“换线”；现在页面会显示正在检查当前线路、寻找备用线路、搜索同片、验证媒体或确认播放，并记录候选与失败类别。成功后展示实际线路、原集数和续播位置；全部失败则回到原影片与进度，仍可继续搜索、选线或选集。普通播放页与全屏播放器共用同一状态源，恢复阶段和结果保持一致。</p>
-</div></div></section><section class="story-section"><div class="story-section__label"><span class="num">04</span><h2>一条典型使用流程</h2></div><div class="story-section__body"><div class="prose"><ol>
+          <h2 id="sec-4">一条典型使用流程</h2>
+          <ol>
 <li>首次打开，在“我的”中确认可用片源与资源站。正式包默认使用本地混合片源，未启用时也可只用多源直连；设置中可测速、停用或调整站点。</li>
 <li>从首页、搜索、分类或排行榜找片。能够确认是同一部影片的多源条目会合并，详情页汇总可用线路。</li>
 <li>选择剧集开始播放。没有历史时，客户端会并发验证已加载的部分候选并采用先返回者；有历史时，按线路标识与集数名称映射续播位置。</li>
@@ -82,7 +157,8 @@
 <li>想离线看时，在播放页加入缓存，完成后从“片库 → 缓存”进入播放；也可尝试用 DLNA 投到局域网媒体设备。</li>
 <li>“我的”页顶部的“检查更新”负责发现新版本。Android 交给系统安装器覆盖安装，Windows 运行安装程序升级。</li>
 </ol>
-</div></div></section><section class="story-section"><div class="story-section__label"><span class="num">05</span><h2>Android 与 Windows 的差异</h2></div><div class="story-section__body"><div class="prose"><div class="table-wrap"><table>
+          <h2 id="sec-5">Android 与 Windows 的差异</h2>
+          <div class="table-wrap"><table>
 <thead>
 <tr>
 <th>方面</th>
@@ -114,13 +190,15 @@
 </tbody>
 </table></div>
 <p>两端共用界面与大部分逻辑，但设备上的收藏、历史、缓存各自保存，不会自动跨设备同步。可选云收藏、云历史只在支持该能力的原片源账号范围内生效。</p>
-</div></div></section><section class="story-section"><div class="story-section__label"><span class="num">06</span><h2>设计取舍与边界</h2></div><div class="story-section__body"><div class="prose"><p><strong>不把用户带到错误的影片。</strong> 同片判断偏保守：片名去除标点空白后必须一致，年份冲突直接排除；若双方有导演或演员信息，还要求至少存在交集。自动恢复还要求找到唯一对应的集数，不会把别的影片或第一集当作成功。这会减少候选数量，但避免了恢复中最严重的错误。</p>
+          <h2 id="sec-6">设计取舍与边界</h2>
+          <p><strong>不把用户带到错误的影片。</strong> 同片判断偏保守：片名去除标点空白后必须一致，年份冲突直接排除；若双方有导演或演员信息，还要求至少存在交集。自动恢复还要求找到唯一对应的集数，不会把别的影片或第一集当作成功。这会减少候选数量，但避免了恢复中最严重的错误。</p>
 <p><strong>恢复是有预算、可取消的任务。</strong> 默认总预算 90 秒、最多 12 个候选；单请求超时上限为 10 秒或 16 秒。顺序上先当前线路，再偏好与备用线路，之后刷新详情、搜索同片；取消、切集、切线路、切片源或退出后，旧任务的迟到结果会被忽略。目标是把重试变成可解释、可停止的过程。</p>
 <p><strong>广告过滤宁可少剪，也不轻易剪坏。</strong> 客户端只重写结构完整、无加密和字节范围等复杂标记的普通 HLS 点播清单，利用广告信号、时长与结构特征找出独立广告块，并在必要时修正续播位置。被压入正片的广告、加密清单和多清晰度主清单不在范围；“有广告”标记也只是提示，不会自动变成通用规则。</p>
 <p><strong>片源与部署配置是外部条件。</strong> 正式安装包在构建时注入本地混合片源配置；缺少时退化为纯多源直连，且不显示“大师兄优先”开关。仓库不包含正式片源配置、签名文件、会话或安装包。影片是否可搜、可播、可缓存由上游决定。</p>
 <p><strong>验收结论应如实理解。</strong> 当前发布记录显示：恢复中心专项测试通过，Android 正式包在模拟器安装并冷启动，Windows 1.1.0.32 在本机从 1.1.0.31 覆盖升级成功；但部分旧账号互动用例未通过，完整 Windows 调试集成未跑完，也未做实体手机、实体电视或长时性能验收。因此整体发布验收为“有条件通过”，详细数据与验证边界见技术文档。</p>
 <p><strong>Android 升级有历史签名门槛。</strong> 1.1.0.31–1.1.0.33 曾误用旧证书，1.1.0.34 起已恢复固定正式证书。已安装 1.1.0.26–1.1.0.30 或 1.1.0.34–1.1.0.36 的设备可直接覆盖到 37 并保留数据；31–33 用户需先备份并导出要保留的数据，再卸载一次安装新版，卸载会清空本地片库、历史和下载缓存。Windows 安装包未代码签名，覆盖升级依赖同一安装标识与目录；SHA-256 能校验完整性，但不能代替发布者身份或系统级代码签名。</p>
-</div></div></section><section class="story-section"><div class="story-section__label"><span class="num">07</span><h2>当前版本</h2></div><div class="story-section__body"><div class="prose"><div class="table-wrap"><table>
+          <h2 id="sec-7">当前版本</h2>
+          <div class="table-wrap"><table>
 <thead>
 <tr>
 <th>平台</th>
@@ -145,7 +223,26 @@
 </tbody>
 </table></div>
 <p>两端版本名和构建号独立维护。实际安装包与校验文件可从网站首页的下载入口进入对应发行页。</p>
-</div></div></section><nav class="next-steps" aria-label="继续阅读"><a class="next-card" href="../docs/qingying.html"><small>使用文档</small><strong>安装与日常使用</strong><span>按设备安装、添加内容并播放、文件校验与签名升级提示。</span><span class="go">查看使用文档 →</span></a><a class="next-card" href="../tech/qingying.html"><small>技术文档</small><strong>架构、实现与验证</strong><span>Flutter 双端分层、片源与播放链路、播放恢复状态机、更新签名校验、测试与发布。</span><span class="go">阅读技术文档 →</span></a><a class="next-card" href="https://github.com/shanhaiguanwu/qingying"><small>GitHub</small><strong>源码与官方资料</strong><span>查看 README、源码、原始验证记录与发行说明。</span><span class="go">打开官方仓库 ↗</span></a></nav></article></main>
-<footer class="site-foot"><div class="wrap"><span>shanhaiguanwu · 项目介绍</span><nav aria-label="站点链接"><a href="../">首页与下载</a><a href="../projects/">项目介绍</a><a href="../docs/">文档中心</a><a href="../tech/">技术文档</a><a href="https://github.com/shanhaiguanwu">GitHub</a></nav></div></footer>
+        </div>
+        <section class="continue">
+          <h2 class="continue__title">继续阅读</h2>
+          <div class="cards cards--three">
+          <a class="card" href="../docs/qingying.html"><span class="card__title">使用文档<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></span><span class="card__tagline">安装与日常使用</span><span class="card__text">按设备安装、添加内容并播放、文件校验与签名升级提示。</span></a>
+          <a class="card" href="../tech/qingying.html"><span class="card__title">技术文档<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></span><span class="card__tagline">架构、实现与验证</span><span class="card__text">Flutter 双端分层、片源与播放链路、播放恢复状态机、更新签名校验、测试与发布。</span></a>
+          <a class="card" href="https://github.com/shanhaiguanwu/qingying"><span class="card__title">GitHub<svg class="ico" aria-hidden="true"><use href="#i-ext"/></svg></span><span class="card__tagline">源码与官方资料</span><span class="card__text">查看 README、源码、原始验证记录与发行说明。</span></a>
+          </div>
+        </section>
+    </main>
+    <aside class="toc" aria-label="本页目录">
+      <p class="toc__title">本页目录</p>
+      <ol class="toc__list"><li><a href="#sec-1">清影是什么</a></li><li><a href="#sec-2">适合哪些人</a></li><li><a href="#sec-3">核心能力</a></li><li><a href="#sec-4">一条典型使用流程</a></li><li><a href="#sec-5">Android 与 Windows 的差异</a></li><li><a href="#sec-6">设计取舍与边界</a></li><li><a href="#sec-7">当前版本</a></li></ol>
+    </aside>
+    <footer class="footer">
+      <div class="footer__inner">
+        <span>shanhaiguanwu · 项目介绍</span>
+        <nav aria-label="站点链接"><a href="../">首页与下载</a><a href="../projects/">项目介绍</a><a href="../docs/">文档中心</a><a href="../tech/">技术文档</a><a href="https://github.com/shanhaiguanwu">GitHub</a></nav>
+      </div>
+    </footer>
+  </div>
 </body>
 </html>

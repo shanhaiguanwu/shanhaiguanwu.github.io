@@ -6,14 +6,84 @@
   <meta name="theme-color" content="#ffffff">
   <meta name="description" content="FetchDock 完整技术文档：架构、模块职责、关键流程、数据与安全边界、构建、测试和发布。">
   <title>FetchDock 技术文档 · shanhaiguanwu</title>
-  <link rel="stylesheet" href="../assets/article.css">
-  <script src="../assets/article.js" defer></script>
+  <link rel="stylesheet" href="../assets/site.css">
+  <script src="../assets/site.js" defer></script>
+  <noscript><style>
+    @media (max-width: 1023px) {
+      .layout, .layout--plain { grid-template-columns: minmax(0, 1fr); }
+      .sidebar { position: static; width: auto; height: auto; transform: none; visibility: visible; border-right: 0; border-bottom: 1px solid var(--line); }
+      .topbar__menu { display: none; }
+    }
+  </style></noscript>
 </head>
 <body>
   <a class="skip-link" href="#main">跳到正文</a>
-  <header class="site-head"><div class="wrap"><a class="brand" href="../">shanhaiguanwu</a><nav class="site-nav" aria-label="网站导航"><a href="../projects/">项目介绍</a><a href="../docs/">文档中心</a><a href="../tech/" aria-current="page">技术文档</a><a href="https://github.com/shanhaiguanwu">GitHub <span class="ext" aria-hidden="true">↗</span></a></nav></div></header>
-<nav class="crumbs wrap" aria-label="面包屑"><a href="../">首页</a><span aria-hidden="true">/</span><a href="./">技术文档</a><span aria-hidden="true">/</span><span aria-current="page">FetchDock 技术文档</span></nav>
-<main id="main" class="wrap"><header class="doc-hero"><p class="eyebrow">Technical document · 03</p><h1 class="display-title">FetchDock 技术文档</h1><p class="display-lead">从桌面下载内核到浏览器扩展、Native Messaging 桥接与 aria2 兼容 RPC：理解 FetchDock 的下载模型、换址校验、安全边界与验证方式。</p><div class="doc-meta"><span>桌面版 2.0.14</span><span>纯浏览器版 2.0.11</span><span>资料整理 2026-12-22</span></div></header><div class="doc-layout"><aside class="doc-sidebar" aria-label="文档导航"><nav class="doc-toc" aria-label="本页目录"><div class="doc-toc__title">本页目录</div><ol><li><a href="#sec-1">1. 技术栈与运行环境</a></li><li><a href="#sec-2">2. 架构总览</a></li><li><a href="#sec-3">3. 目录与模块职责</a></li><li><a href="#sec-4">4. 关键机制</a></li><li><a href="#sec-5">5. 数据、配置与凭据存储</a></li><li><a href="#sec-6">6. 构建、打包与发布</a></li><li><a href="#sec-7">7. 测试与验证范围</a></li><li><a href="#sec-8">8. 安全边界与已知限制</a></li><li><a href="#sec-9">9. 实现与历史资料的差异说明</a></li><li><a href="#sec-10">参考源文件（相对 FetchDock 仓库）</a></li></ol></nav><div class="doc-aside-links" aria-label="相关页面与资料"><a href="../projects/fetchdock.html">项目详细介绍</a><a href="../docs/fetchdock.html">使用文档</a><a href="https://github.com/shanhaiguanwu/FetchDock">GitHub 源码 ↗</a><a href="https://github.com/shanhaiguanwu/FetchDock#readme">官方 README ↗</a><a href="https://github.com/shanhaiguanwu/FetchDock/blob/main/docs/IMPLEMENTATION.md">实现与验证记录 ↗</a><a href="https://github.com/shanhaiguanwu/FetchDock/tree/main/docs/adr">架构决策记录 ADR ↗</a><a href="https://github.com/shanhaiguanwu/FetchDock/blob/main/docs/VERIFICATION.md">验证范围 ↗</a></div></aside><article class="prose doc-body"><aside class="note"><strong>文档基线</strong>　本文依据 <a href="https://github.com/shanhaiguanwu/FetchDock">FetchDock 官方仓库</a>的 README、docs、ADR 与发布文档整理，对应桌面版 2.0.14 和纯浏览器版 2.0.11。历史验证数字只对应其标注的版本，不代表所有发行物的当前全量结果。</aside><p>本文依据 FetchDock 官方仓库的公开资料撰写，基线为 <strong>桌面版 2.0.14</strong>：<code>fetchdock/app_version.py</code>、<code>package.json</code>、<code>browser_ext/manifest.json</code>、安装器默认版本与 2.0.14 发行说明一致（对应提交 <code>675d087</code>）。纯浏览器版单独发行，最新为 <strong>2.0.11</strong>。文中的历史测试数字均标注了所属版本，不代表 2.0.14 的全量验证结果。</p>
+  <svg class="sprite" aria-hidden="true" focusable="false"><symbol id="i-search" viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.25" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12.6 12.6 17 17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol><symbol id="i-menu" viewBox="0 0 20 20"><path d="M3 5.5h14M3 10h14M3 14.5h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol><symbol id="i-arrow" viewBox="0 0 20 20"><path d="M4 10h11.5M11 5.5l4.5 4.5-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-ext" viewBox="0 0 20 20"><path d="M6 14 14 6M7.5 6H14v6.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-chevron" viewBox="0 0 20 20"><path d="M7.5 5.5 12 10l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
+  <header class="topbar">
+    <div class="topbar__inner">
+      <button class="topbar__menu" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="打开目录"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></button>
+      <a class="topbar__brand" href="../">shanhaiguanwu</a>
+      <div class="search" role="search">
+        <label class="sr-only" for="site-search">搜索文档</label>
+        <svg class="search__icon" aria-hidden="true"><use href="#i-search"/></svg>
+        <input id="site-search" class="search__input" type="search" placeholder="搜索文档…" autocomplete="off" spellcheck="false" aria-controls="search-panel" aria-expanded="false">
+        <kbd class="search__key" aria-hidden="true">/</kbd>
+        <div class="search__panel" id="search-panel" role="region" aria-label="搜索结果" hidden></div>
+      </div>
+      <nav class="topbar__nav" aria-label="网站导航"><a href="../projects/">项目介绍</a><a href="../docs/">文档中心</a><a href="../tech/" aria-current="true">技术文档</a><a href="https://github.com/shanhaiguanwu">GitHub <svg class="ico" aria-hidden="true"><use href="#i-ext"/></svg></a></nav>
+    </div>
+  </header>
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <nav class="side" aria-label="文档目录">
+        <div class="side__group">
+          <p class="side__title">总览</p>
+          <ul class="side__list"><li><a class="side__link" href="../">首页与下载</a></li><li><a class="side__link" href="../projects/">项目介绍</a></li><li><a class="side__link" href="../docs/">文档中心</a></li><li><a class="side__link" href="../tech/">技术文档</a></li></ul>
+        </div>
+        <div class="side__group">
+          <p class="side__title">项目</p>
+          <ul class="tree"><li class="tree__item">
+          <details>
+            <summary class="tree__label"><svg class="tree__chevron" aria-hidden="true"><use href="#i-chevron"/></svg><span>FileLens</span></summary>
+            <ul class="tree__sub"><li><a href="../#filelens">下载与版本</a></li><li><a href="../projects/filelens.html">项目介绍</a></li><li><a href="../docs/filelens.html">使用文档</a></li><li><a href="../tech/filelens.html">技术文档</a></li></ul>
+          </details>
+        </li><li class="tree__item">
+          <details>
+            <summary class="tree__label"><svg class="tree__chevron" aria-hidden="true"><use href="#i-chevron"/></svg><span>清影</span></summary>
+            <ul class="tree__sub"><li><a href="../#qingying">下载与版本</a></li><li><a href="../projects/qingying.html">项目介绍</a></li><li><a href="../docs/qingying.html">使用文档</a></li><li><a href="../tech/qingying.html">技术文档</a></li></ul>
+          </details>
+        </li><li class="tree__item">
+          <details open>
+            <summary class="tree__label"><svg class="tree__chevron" aria-hidden="true"><use href="#i-chevron"/></svg><span>FetchDock</span></summary>
+            <ul class="tree__sub"><li><a href="../#fetchdock">下载与版本</a></li><li><a href="../projects/fetchdock.html">项目介绍</a></li><li><a href="../docs/fetchdock.html">使用文档</a></li><li><a href="../tech/fetchdock.html" aria-current="page">技术文档</a></li></ul>
+          </details>
+        </li><li class="tree__item">
+          <details>
+            <summary class="tree__label"><svg class="tree__chevron" aria-hidden="true"><use href="#i-chevron"/></svg><span>GameFixKit</span></summary>
+            <ul class="tree__sub"><li><a href="../#gamefixkit">下载与版本</a></li><li><a href="../projects/gamefixkit.html">项目介绍</a></li><li><a href="../docs/gamefixkit.html">使用文档</a></li><li><a href="../tech/gamefixkit.html">技术文档</a></li></ul>
+          </details>
+        </li></ul>
+        </div>
+        <div class="side__group side__group--ext">
+          <a class="side__link" href="https://github.com/shanhaiguanwu">GitHub <svg class="ico" aria-hidden="true"><use href="#i-ext"/></svg></a>
+        </div>
+      </nav>
+    </aside>
+    <div class="sidebar__backdrop" hidden></div>
+    <main id="main" class="content" tabindex="-1">
+        <nav class="crumbs" aria-label="面包屑">
+          <ol><li><a href="../">首页</a></li><li><a href="./">技术文档</a></li><li><span aria-current="page">FetchDock 技术文档</span></li></ol>
+        </nav>
+        <h1 class="page-title">FetchDock 技术文档</h1>
+        <p class="page-lead">从桌面下载内核到浏览器扩展、Native Messaging 桥接与 aria2 兼容 RPC：理解 FetchDock 的下载模型、换址校验、安全边界与验证方式。</p>
+        <ul class="doc__meta"><li>桌面版 2.0.14</li><li>纯浏览器版 2.0.11</li><li>资料整理 2026-12-22</li></ul>
+        <details class="toc-inline">
+          <summary>本页目录</summary>
+          <ol class="toc__list"><li><a href="#sec-1">1. 技术栈与运行环境</a></li><li><a href="#sec-2">2. 架构总览</a></li><li><a href="#sec-3">3. 目录与模块职责</a></li><li><a href="#sec-4">4. 关键机制</a></li><li><a href="#sec-5">5. 数据、配置与凭据存储</a></li><li><a href="#sec-6">6. 构建、打包与发布</a></li><li><a href="#sec-7">7. 测试与验证范围</a></li><li><a href="#sec-8">8. 安全边界与已知限制</a></li><li><a href="#sec-9">9. 实现与历史资料的差异说明</a></li><li><a href="#sec-10">参考源文件（相对 FetchDock 仓库）</a></li></ol>
+        </details>
+        <div class="prose">
+          <aside class="note"><strong>文档基线</strong>　本文依据 <a href="https://github.com/shanhaiguanwu/FetchDock">FetchDock 官方仓库</a>的 README、docs、ADR 与发布文档整理，对应桌面版 2.0.14 和纯浏览器版 2.0.11。历史验证数字只对应其标注的版本，不代表所有发行物的当前全量结果。</aside>
+          <p>本文依据 FetchDock 官方仓库的公开资料撰写，基线为 <strong>桌面版 2.0.14</strong>：<code>fetchdock/app_version.py</code>、<code>package.json</code>、<code>browser_ext/manifest.json</code>、安装器默认版本与 2.0.14 发行说明一致（对应提交 <code>675d087</code>）。纯浏览器版单独发行，最新为 <strong>2.0.11</strong>。文中的历史测试数字均标注了所属版本，不代表 2.0.14 的全量验证结果。</p>
 <h2 id="sec-1">1. 技术栈与运行环境</h2>
 <p>桌面核心建立在 Python 标准库与 tkinter 之上：<code>urllib.request</code> 处理 HTTP(S)、代理、重定向和更新检查，<code>threading</code> / <code>queue</code> 调度线程，<code>tkinter</code> 绘制界面，<code>http.server.ThreadingHTTPServer</code> 提供回环桥接，<code>sqlite3</code> 保存下载历史，JSON 保存设置与未完成任务。普通 HTTP(S) 下载不依赖第三方 Python 包。</p>
 <div class="table-wrap"><table>
@@ -347,7 +417,25 @@ python release/test_package.py .publish/dist/FetchDock &lt;媒体样本目录&gt
 <li><code>release/RELEASE-2.0.11.md</code>、<code>release/RELEASE-2.0.11-browser.md</code>、<code>release/RELEASE-2.0.13.md</code>、<code>release/RELEASE-2.0.14.md</code></li>
 <li><code>run.bat</code></li>
 </ul>
-<div class="doc-footline"><span>资料截至 2026-12-22；实现细节以官方源码为准。</span><a href="../projects/fetchdock.html">← 返回 FetchDock 项目介绍</a></div></article></div></main>
-<footer class="site-foot"><div class="wrap"><span>shanhaiguanwu · 技术文档</span><nav aria-label="站点链接"><a href="../">首页与下载</a><a href="../projects/">项目介绍</a><a href="../docs/">文档中心</a><a href="../tech/">技术文档</a><a href="https://github.com/shanhaiguanwu">GitHub</a></nav></div></footer>
+
+          <p class="doc-footnote">资料截至 2026-12-22；实现细节以官方源码为准。</p>
+        </div>
+        <section class="related">
+          <h2 class="related__title">相关页面与资料</h2>
+          <ul class="related__list"><li><a href="../projects/fetchdock.html">项目详细介绍<svg class="ico" aria-hidden="true"><use href="#i-ext"/></svg></a></li><li><a href="../docs/fetchdock.html">使用文档<svg class="ico" aria-hidden="true"><use href="#i-ext"/></svg></a></li><li><a href="https://github.com/shanhaiguanwu/FetchDock">GitHub 源码<svg class="ico" aria-hidden="true"><use href="#i-ext"/></svg></a></li><li><a href="https://github.com/shanhaiguanwu/FetchDock#readme">官方 README<svg class="ico" aria-hidden="true"><use href="#i-ext"/></svg></a></li><li><a href="https://github.com/shanhaiguanwu/FetchDock/blob/main/docs/IMPLEMENTATION.md">实现与验证记录<svg class="ico" aria-hidden="true"><use href="#i-ext"/></svg></a></li><li><a href="https://github.com/shanhaiguanwu/FetchDock/tree/main/docs/adr">架构决策记录 ADR<svg class="ico" aria-hidden="true"><use href="#i-ext"/></svg></a></li><li><a href="https://github.com/shanhaiguanwu/FetchDock/blob/main/docs/VERIFICATION.md">验证范围<svg class="ico" aria-hidden="true"><use href="#i-ext"/></svg></a></li></ul>
+        </section>
+        <nav class="pager" aria-label="上一页 / 下一页"><a class="pager__item pager__item--prev" href="../docs/fetchdock.html"><small>上一页</small><span>FetchDock 使用文档</span></a><a class="pager__item pager__item--next" href="../projects/gamefixkit.html"><small>下一页</small><span>GameFixKit 项目介绍</span></a></nav>
+    </main>
+    <aside class="toc" aria-label="本页目录">
+      <p class="toc__title">本页目录</p>
+      <ol class="toc__list"><li><a href="#sec-1">1. 技术栈与运行环境</a></li><li><a href="#sec-2">2. 架构总览</a></li><li><a href="#sec-3">3. 目录与模块职责</a></li><li><a href="#sec-4">4. 关键机制</a></li><li><a href="#sec-5">5. 数据、配置与凭据存储</a></li><li><a href="#sec-6">6. 构建、打包与发布</a></li><li><a href="#sec-7">7. 测试与验证范围</a></li><li><a href="#sec-8">8. 安全边界与已知限制</a></li><li><a href="#sec-9">9. 实现与历史资料的差异说明</a></li><li><a href="#sec-10">参考源文件（相对 FetchDock 仓库）</a></li></ol>
+    </aside>
+    <footer class="footer">
+      <div class="footer__inner">
+        <span>shanhaiguanwu · 技术文档</span>
+        <nav aria-label="站点链接"><a href="../">首页与下载</a><a href="../projects/">项目介绍</a><a href="../docs/">文档中心</a><a href="../tech/">技术文档</a><a href="https://github.com/shanhaiguanwu">GitHub</a></nav>
+      </div>
+    </footer>
+  </div>
 </body>
 </html>

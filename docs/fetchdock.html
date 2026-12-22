@@ -6,28 +6,83 @@
   <meta name="theme-color" content="#ffffff">
   <meta name="description" content="Windows 多线程下载器，可将 Edge 或 Chrome 中的网盘任务推送到桌面程序，支持断点续传和任务排队。">
   <title>FetchDock 使用文档 · shanhaiguanwu</title>
-  <link rel="stylesheet" href="guide.css">
-  <script src="guide.js" defer></script>
+  <link rel="stylesheet" href="../assets/site.css">
+  <script src="../assets/site.js" defer></script>
+  <noscript><style>
+    @media (max-width: 1023px) {
+      .layout, .layout--plain { grid-template-columns: minmax(0, 1fr); }
+      .sidebar { position: static; width: auto; height: auto; transform: none; visibility: visible; border-right: 0; border-bottom: 1px solid var(--line); }
+      .topbar__menu { display: none; }
+    }
+  </style></noscript>
 </head>
 <body>
-  <header class="wrap site-header">
-    <a href="../#fetchdock">返回项目</a>
-    <a href="./">返回文档目录</a>
-    <a href="https://github.com/shanhaiguanwu">GitHub</a>
+  <a class="skip-link" href="#main">跳到正文</a>
+  <svg class="sprite" aria-hidden="true" focusable="false"><symbol id="i-search" viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.25" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12.6 12.6 17 17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol><symbol id="i-menu" viewBox="0 0 20 20"><path d="M3 5.5h14M3 10h14M3 14.5h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol><symbol id="i-arrow" viewBox="0 0 20 20"><path d="M4 10h11.5M11 5.5l4.5 4.5-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-ext" viewBox="0 0 20 20"><path d="M6 14 14 6M7.5 6H14v6.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-chevron" viewBox="0 0 20 20"><path d="M7.5 5.5 12 10l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
+  <header class="topbar">
+    <div class="topbar__inner">
+      <button class="topbar__menu" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="打开目录"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></button>
+      <a class="topbar__brand" href="../">shanhaiguanwu</a>
+      <div class="search" role="search">
+        <label class="sr-only" for="site-search">搜索文档</label>
+        <svg class="search__icon" aria-hidden="true"><use href="#i-search"/></svg>
+        <input id="site-search" class="search__input" type="search" placeholder="搜索文档…" autocomplete="off" spellcheck="false" aria-controls="search-panel" aria-expanded="false">
+        <kbd class="search__key" aria-hidden="true">/</kbd>
+        <div class="search__panel" id="search-panel" role="region" aria-label="搜索结果" hidden></div>
+      </div>
+      <nav class="topbar__nav" aria-label="网站导航"><a href="../projects/">项目介绍</a><a href="../docs/" aria-current="true">文档中心</a><a href="../tech/">技术文档</a><a href="https://github.com/shanhaiguanwu">GitHub <svg class="ico" aria-hidden="true"><use href="#i-ext"/></svg></a></nav>
+    </div>
   </header>
-  <main class="wrap">
-    <article>
-      <h1>FetchDock 使用文档</h1>
-      <p class="lead">Windows 多线程下载器，可将 Edge 或 Chrome 中的网盘任务推送到桌面程序，支持断点续传和任务排队。</p>
-      <div id="page-toc" class="guide-toc-anchor" role="group" aria-label="本页目录" tabindex="-1"></div>
-      <nav class="guide-toc" aria-label="本页目录">
-        <strong>本页目录</strong>
-        <a href="#install">安装</a>
-        <a href="#start">使用</a>
-        <a href="#verify">文件校验</a>
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <nav class="side" aria-label="文档目录">
+        <div class="side__group">
+          <p class="side__title">总览</p>
+          <ul class="side__list"><li><a class="side__link" href="../">首页与下载</a></li><li><a class="side__link" href="../projects/">项目介绍</a></li><li><a class="side__link" href="../docs/">文档中心</a></li><li><a class="side__link" href="../tech/">技术文档</a></li></ul>
+        </div>
+        <div class="side__group">
+          <p class="side__title">项目</p>
+          <ul class="tree"><li class="tree__item">
+          <details>
+            <summary class="tree__label"><svg class="tree__chevron" aria-hidden="true"><use href="#i-chevron"/></svg><span>FileLens</span></summary>
+            <ul class="tree__sub"><li><a href="../#filelens">下载与版本</a></li><li><a href="../projects/filelens.html">项目介绍</a></li><li><a href="../docs/filelens.html">使用文档</a></li><li><a href="../tech/filelens.html">技术文档</a></li></ul>
+          </details>
+        </li><li class="tree__item">
+          <details>
+            <summary class="tree__label"><svg class="tree__chevron" aria-hidden="true"><use href="#i-chevron"/></svg><span>清影</span></summary>
+            <ul class="tree__sub"><li><a href="../#qingying">下载与版本</a></li><li><a href="../projects/qingying.html">项目介绍</a></li><li><a href="../docs/qingying.html">使用文档</a></li><li><a href="../tech/qingying.html">技术文档</a></li></ul>
+          </details>
+        </li><li class="tree__item">
+          <details open>
+            <summary class="tree__label"><svg class="tree__chevron" aria-hidden="true"><use href="#i-chevron"/></svg><span>FetchDock</span></summary>
+            <ul class="tree__sub"><li><a href="../#fetchdock">下载与版本</a></li><li><a href="../projects/fetchdock.html">项目介绍</a></li><li><a href="../docs/fetchdock.html" aria-current="page">使用文档</a></li><li><a href="../tech/fetchdock.html">技术文档</a></li></ul>
+          </details>
+        </li><li class="tree__item">
+          <details>
+            <summary class="tree__label"><svg class="tree__chevron" aria-hidden="true"><use href="#i-chevron"/></svg><span>GameFixKit</span></summary>
+            <ul class="tree__sub"><li><a href="../#gamefixkit">下载与版本</a></li><li><a href="../projects/gamefixkit.html">项目介绍</a></li><li><a href="../docs/gamefixkit.html">使用文档</a></li><li><a href="../tech/gamefixkit.html">技术文档</a></li></ul>
+          </details>
+        </li></ul>
+        </div>
+        <div class="side__group side__group--ext">
+          <a class="side__link" href="https://github.com/shanhaiguanwu">GitHub <svg class="ico" aria-hidden="true"><use href="#i-ext"/></svg></a>
+        </div>
       </nav>
-      <section aria-labelledby="install">
-        <h2 id="install" tabindex="-1">选择下载包 · Windows x64</h2>
+    </aside>
+    <div class="sidebar__backdrop" hidden></div>
+    <main id="main" class="content" tabindex="-1">
+        <nav class="crumbs" aria-label="面包屑">
+          <ol><li><a href="../">首页</a></li><li><a href="./">文档中心</a></li><li><span aria-current="page">FetchDock 使用文档</span></li></ol>
+        </nav>
+        <h1 class="page-title">FetchDock 使用文档</h1>
+        <p class="page-lead">Windows 多线程下载器，可将 Edge 或 Chrome 中的网盘任务推送到桌面程序，支持断点续传和任务排队。</p>
+        <details class="toc-inline">
+          <summary>本页目录</summary>
+          <ol class="toc__list"><li><a href="#install">安装</a></li><li><a href="#start">使用</a></li><li><a href="#verify">文件校验</a></li></ol>
+        </details>
+        <div class="prose">
+          <section>
+<h2 id="install" tabindex="-1">选择下载包 · Windows x64</h2>
         <ul>
           <li><strong>普通安装版</strong>：<a href="https://github.com/shanhaiguanwu/FetchDock/releases/download/FetchDock-v2.0.14/FetchDock-2.0.14-windows-x64-setup.exe">下载 EXE</a>。运行后按向导安装，默认目录为 <code>D:\Program Files\FetchDock</code>，也可以自选目录；完成后从开始菜单打开。</li>
           <li><strong>便携版</strong>：<a href="https://github.com/shanhaiguanwu/FetchDock/releases/download/FetchDock-v2.0.14/FetchDock-2.0.14-windows-x64-portable.zip">下载便携 ZIP</a>。完整解压后运行 <code>FetchDock.exe</code>，依赖文件保留在同一目录。</li>
@@ -35,10 +90,9 @@
           <li><strong>纯浏览器版</strong>：只使用浏览器下载时，可<a href="https://github.com/shanhaiguanwu/FetchDock/releases/download/FetchDock-browser-v2.0.11/FetchDock-2.0.11-browser-only.zip">下载纯浏览器版 ZIP</a>（2.0.11）。解压后加载含 <code>manifest.json</code> 的文件夹；下载任务和保存位置由浏览器管理，不需要安装桌面端。</li>
         </ul>
         <p>2.0.7 起桌面版会从独立仓库检查更新。仍在使用 2.0.6 或更早版本时，请下载并运行新版安装程序，选择原安装目录覆盖升级；之后可在「帮助 → 检查更新」中检查更新。</p>
-        <p class="guide-return"><a href="#page-toc">返回本页目录</a></p>
-      </section>
-      <section aria-labelledby="start">
-        <h2 id="start" tabindex="-1">连接 Edge 或 Chrome</h2>
+          </section>
+          <section>
+<h2 id="start" tabindex="-1">连接 Edge 或 Chrome</h2>
         <ol>
           <li>在 <code>edge://extensions/</code> 或 <code>chrome://extensions/</code> 打开开发人员模式，选择「加载解压缩的扩展」，选中安装目录中的 <code>browser_ext</code> 文件夹；单独下载扩展 ZIP 时，选解压后包含 <code>manifest.json</code> 的文件夹。</li>
           <li>安装程序已为选中的浏览器和默认扩展目录注册启动器。使用便携版、源码版或另一个扩展目录时，在扩展的「详情 → 扩展程序选项」中复制适用的注册命令并执行；便携版需把命令中的默认目录改为 <code>FetchDockNative.exe</code> 实际所在目录。</li>
@@ -46,31 +100,31 @@
           <li>刷新已打开的网页。装过独立 LinkSwift 用户脚本时，请停用旧脚本，避免出现重复菜单。</li>
         </ol>
         <p>移动程序目录后需要重新注册。普通版与便携版共用当前用户的 <code>%APPDATA%\tdm_downloader</code> 设置与未完成任务。</p>
-        <p class="guide-return"><a href="#page-toc">返回本页目录</a></p>
-      </section>
-      <section aria-labelledby="verify">
-        <h2 id="verify" tabindex="-1">版本与文件校验</h2>
+          </section>
+          <section>
+<h2 id="verify" tabindex="-1">版本与文件校验</h2>
         <p>从 <a href="https://github.com/shanhaiguanwu/FetchDock/releases/tag/FetchDock-v2.0.14">2.0.14 发行页</a> 下载 <code>SHA256SUMS.txt</code>。在下载目录运行以下 PowerShell 命令，将结果与清单里同名文件的 SHA-256 比较。</p>
         <pre><code>Get-FileHash -Algorithm SHA256 .\FetchDock-2.0.14-windows-x64-setup.exe</code></pre>
         <p>安装 EXE 未进行代码签名。清单涵盖桌面安装程序、便携 ZIP、浏览器扩展 ZIP 和源码 ZIP；校验其他附件时替换文件名。FetchDock 的对应源码及许可证见 <a href="https://github.com/shanhaiguanwu/FetchDock/releases/download/FetchDock-v2.0.14/FetchDock-2.0.14-source.zip">2.0.14 源码 ZIP</a>，或查看<a href="https://github.com/shanhaiguanwu/FetchDock">独立仓库</a>。</p>
         <p>纯浏览器版为单独发行，校验值见<a href="https://github.com/shanhaiguanwu/FetchDock/releases/tag/FetchDock-browser-v2.0.11">纯浏览器版 2.0.11 发行页</a>。</p>
-      </section>
-      <p class="guide-return"><a href="#page-toc">返回本页目录</a></p>
-      <nav class="related-docs" aria-label="项目详细资料">
-        <strong>深入阅读</strong>
-        <a href="../projects/fetchdock.html">项目详细介绍</a>
-        <a href="../tech/fetchdock.html">技术文档</a>
-        <a href="../#fetchdock">下载与版本</a>
-      </nav>
-    </article>
-  </main>
-  <footer class="wrap site-footer">
-    <nav aria-label="其他项目使用文档">
-      <a href="filelens.html">FileLens</a>
-      <a href="qingying.html">清影</a>
-      <a href="gamefixkit.html">GameFixKit</a>
-    </nav>
-    <a href="https://github.com/shanhaiguanwu/FetchDock">源码与开发文档（GitHub）</a>
-  </footer>
+          </section>
+        </div>
+        <section class="related">
+          <h2 class="related__title">深入阅读</h2>
+          <ul class="related__list"><li><a href="../projects/fetchdock.html">项目详细介绍</a></li><li><a href="../tech/fetchdock.html">技术文档</a></li><li><a href="../#fetchdock">下载与版本</a></li><li><a href="https://github.com/shanhaiguanwu/FetchDock">源码与开发文档（GitHub）<svg class="ico" aria-hidden="true"><use href="#i-ext"/></svg></a></li></ul>
+        </section>
+        <nav class="pager" aria-label="上一页 / 下一页"><a class="pager__item pager__item--prev" href="../projects/fetchdock.html"><small>上一页</small><span>FetchDock 项目介绍</span></a><a class="pager__item pager__item--next" href="../tech/fetchdock.html"><small>下一页</small><span>FetchDock 技术文档</span></a></nav>
+    </main>
+    <aside class="toc" aria-label="本页目录">
+      <p class="toc__title">本页目录</p>
+      <ol class="toc__list"><li><a href="#install">安装</a></li><li><a href="#start">使用</a></li><li><a href="#verify">文件校验</a></li></ol>
+    </aside>
+    <footer class="footer">
+      <div class="footer__inner">
+        <span>shanhaiguanwu · 文档中心</span>
+        <nav aria-label="站点链接"><a href="../">首页与下载</a><a href="../projects/">项目介绍</a><a href="../docs/">文档中心</a><a href="../tech/">技术文档</a><a href="https://github.com/shanhaiguanwu">GitHub</a></nav>
+      </div>
+    </footer>
+  </div>
 </body>
 </html>

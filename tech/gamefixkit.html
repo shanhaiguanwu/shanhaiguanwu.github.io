@@ -6,14 +6,84 @@
   <meta name="theme-color" content="#ffffff">
   <meta name="description" content="GameFixKit 完整技术文档：架构、模块职责、关键流程、数据与安全边界、构建、测试和发布。">
   <title>GameFixKit 技术文档 · shanhaiguanwu</title>
-  <link rel="stylesheet" href="../assets/article.css">
-  <script src="../assets/article.js" defer></script>
+  <link rel="stylesheet" href="../assets/site.css">
+  <script src="../assets/site.js" defer></script>
+  <noscript><style>
+    @media (max-width: 1023px) {
+      .layout, .layout--plain { grid-template-columns: minmax(0, 1fr); }
+      .sidebar { position: static; width: auto; height: auto; transform: none; visibility: visible; border-right: 0; border-bottom: 1px solid var(--line); }
+      .topbar__menu { display: none; }
+    }
+  </style></noscript>
 </head>
 <body>
   <a class="skip-link" href="#main">跳到正文</a>
-  <header class="site-head"><div class="wrap"><a class="brand" href="../">shanhaiguanwu</a><nav class="site-nav" aria-label="网站导航"><a href="../projects/">项目介绍</a><a href="../docs/">文档中心</a><a href="../tech/" aria-current="page">技术文档</a><a href="https://github.com/shanhaiguanwu">GitHub <span class="ext" aria-hidden="true">↗</span></a></nav></div></header>
-<nav class="crumbs wrap" aria-label="面包屑"><a href="../">首页</a><span aria-hidden="true">/</span><a href="./">技术文档</a><span aria-hidden="true">/</span><span aria-current="page">GameFixKit 技术文档</span></nav>
-<main id="main" class="wrap"><header class="doc-hero"><p class="eyebrow">Technical document · 04</p><h1 class="display-title">GameFixKit 技术文档</h1><p class="display-lead">从桌面工作台到环境体检、修复计划、备份回滚和本机选品服务：理解 GameFixKit 如何把“先读后写、由用户确认”落实成代码与边界。</p><div class="doc-meta"><span>公开版 0.1.1</span><span>Windows 10 / 11 x64</span><span>资料整理 2026-12-22</span></div></header><div class="doc-layout"><aside class="doc-sidebar" aria-label="文档导航"><nav class="doc-toc" aria-label="本页目录"><div class="doc-toc__title">本页目录</div><ol><li><a href="#sec-1">1. 范围、版本与代码基线</a></li><li><a href="#sec-2">2. 技术栈与运行形态</a></li><li><a href="#sec-3">3. 架构与模块职责</a></li><li><a href="#sec-4">4. 检测管线与数据契约</a></li><li><a href="#sec-5">5. 修复执行管道</a></li><li><a href="#sec-6">6. 权限与提权模型</a></li><li><a href="#sec-7">7. 安全与威胁模型</a></li><li><a href="#sec-8">8. 数据与配置存储</a></li><li><a href="#sec-9">9. 选品工作台与本机商品分析</a></li><li><a href="#sec-10">10. 从源码运行、构建、发布与验收</a></li><li><a href="#sec-11">11. 已知限制、差距与扩展点</a></li><li><a href="#sec-12">参考源文件（相对 GameFixKit 仓库）</a></li></ol></nav><div class="doc-aside-links" aria-label="相关页面与资料"><a href="../projects/gamefixkit.html">项目详细介绍</a><a href="../docs/gamefixkit.html">使用文档</a><a href="https://github.com/shanhaiguanwu/Codex_workspace/tree/main/GameFixKit">GitHub 源码 ↗</a><a href="https://github.com/shanhaiguanwu/Codex_workspace/blob/main/GameFixKit/README.md">官方 README ↗</a><a href="https://github.com/shanhaiguanwu/Codex_workspace/blob/main/GameFixKit/docs/SECURITY.md">安全边界与威胁模型 ↗</a><a href="https://github.com/shanhaiguanwu/Codex_workspace/blob/main/GameFixKit/docs/VERIFICATION.md">测试与验收证据 ↗</a><a href="https://github.com/shanhaiguanwu/Codex_workspace/blob/main/GameFixKit/docs/DESIGN.md">设计说明 ↗</a></div></aside><article class="prose doc-body"><aside class="note"><strong>文档基线</strong>　本文依据 <a href="https://github.com/shanhaiguanwu/Codex_workspace/tree/main/GameFixKit">GameFixKit 官方仓库</a>的 README、安全与验证文档以及源码整理，对应公开版 0.1.1。安装包已包含体检、修复与选品工作台等界面；<code>ai-goofish-monitor</code> 服务本体和本地模型不在包内，需要另行准备。文中区分应用已包含的能力、外部依赖与仍属规划的内容。</aside><h2 id="sec-1">1. 范围、版本与代码基线</h2>
+  <svg class="sprite" aria-hidden="true" focusable="false"><symbol id="i-search" viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.25" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12.6 12.6 17 17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol><symbol id="i-menu" viewBox="0 0 20 20"><path d="M3 5.5h14M3 10h14M3 14.5h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol><symbol id="i-arrow" viewBox="0 0 20 20"><path d="M4 10h11.5M11 5.5l4.5 4.5-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-ext" viewBox="0 0 20 20"><path d="M6 14 14 6M7.5 6H14v6.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-chevron" viewBox="0 0 20 20"><path d="M7.5 5.5 12 10l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
+  <header class="topbar">
+    <div class="topbar__inner">
+      <button class="topbar__menu" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="打开目录"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></button>
+      <a class="topbar__brand" href="../">shanhaiguanwu</a>
+      <div class="search" role="search">
+        <label class="sr-only" for="site-search">搜索文档</label>
+        <svg class="search__icon" aria-hidden="true"><use href="#i-search"/></svg>
+        <input id="site-search" class="search__input" type="search" placeholder="搜索文档…" autocomplete="off" spellcheck="false" aria-controls="search-panel" aria-expanded="false">
+        <kbd class="search__key" aria-hidden="true">/</kbd>
+        <div class="search__panel" id="search-panel" role="region" aria-label="搜索结果" hidden></div>
+      </div>
+      <nav class="topbar__nav" aria-label="网站导航"><a href="../projects/">项目介绍</a><a href="../docs/">文档中心</a><a href="../tech/" aria-current="true">技术文档</a><a href="https://github.com/shanhaiguanwu">GitHub <svg class="ico" aria-hidden="true"><use href="#i-ext"/></svg></a></nav>
+    </div>
+  </header>
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <nav class="side" aria-label="文档目录">
+        <div class="side__group">
+          <p class="side__title">总览</p>
+          <ul class="side__list"><li><a class="side__link" href="../">首页与下载</a></li><li><a class="side__link" href="../projects/">项目介绍</a></li><li><a class="side__link" href="../docs/">文档中心</a></li><li><a class="side__link" href="../tech/">技术文档</a></li></ul>
+        </div>
+        <div class="side__group">
+          <p class="side__title">项目</p>
+          <ul class="tree"><li class="tree__item">
+          <details>
+            <summary class="tree__label"><svg class="tree__chevron" aria-hidden="true"><use href="#i-chevron"/></svg><span>FileLens</span></summary>
+            <ul class="tree__sub"><li><a href="../#filelens">下载与版本</a></li><li><a href="../projects/filelens.html">项目介绍</a></li><li><a href="../docs/filelens.html">使用文档</a></li><li><a href="../tech/filelens.html">技术文档</a></li></ul>
+          </details>
+        </li><li class="tree__item">
+          <details>
+            <summary class="tree__label"><svg class="tree__chevron" aria-hidden="true"><use href="#i-chevron"/></svg><span>清影</span></summary>
+            <ul class="tree__sub"><li><a href="../#qingying">下载与版本</a></li><li><a href="../projects/qingying.html">项目介绍</a></li><li><a href="../docs/qingying.html">使用文档</a></li><li><a href="../tech/qingying.html">技术文档</a></li></ul>
+          </details>
+        </li><li class="tree__item">
+          <details>
+            <summary class="tree__label"><svg class="tree__chevron" aria-hidden="true"><use href="#i-chevron"/></svg><span>FetchDock</span></summary>
+            <ul class="tree__sub"><li><a href="../#fetchdock">下载与版本</a></li><li><a href="../projects/fetchdock.html">项目介绍</a></li><li><a href="../docs/fetchdock.html">使用文档</a></li><li><a href="../tech/fetchdock.html">技术文档</a></li></ul>
+          </details>
+        </li><li class="tree__item">
+          <details open>
+            <summary class="tree__label"><svg class="tree__chevron" aria-hidden="true"><use href="#i-chevron"/></svg><span>GameFixKit</span></summary>
+            <ul class="tree__sub"><li><a href="../#gamefixkit">下载与版本</a></li><li><a href="../projects/gamefixkit.html">项目介绍</a></li><li><a href="../docs/gamefixkit.html">使用文档</a></li><li><a href="../tech/gamefixkit.html" aria-current="page">技术文档</a></li></ul>
+          </details>
+        </li></ul>
+        </div>
+        <div class="side__group side__group--ext">
+          <a class="side__link" href="https://github.com/shanhaiguanwu">GitHub <svg class="ico" aria-hidden="true"><use href="#i-ext"/></svg></a>
+        </div>
+      </nav>
+    </aside>
+    <div class="sidebar__backdrop" hidden></div>
+    <main id="main" class="content" tabindex="-1">
+        <nav class="crumbs" aria-label="面包屑">
+          <ol><li><a href="../">首页</a></li><li><a href="./">技术文档</a></li><li><span aria-current="page">GameFixKit 技术文档</span></li></ol>
+        </nav>
+        <h1 class="page-title">GameFixKit 技术文档</h1>
+        <p class="page-lead">从桌面工作台到环境体检、修复计划、备份回滚和本机选品服务：理解 GameFixKit 如何把“先读后写、由用户确认”落实成代码与边界。</p>
+        <ul class="doc__meta"><li>公开版 0.1.1</li><li>Windows 10 / 11 x64</li><li>资料整理 2026-12-22</li></ul>
+        <details class="toc-inline">
+          <summary>本页目录</summary>
+          <ol class="toc__list"><li><a href="#sec-1">1. 范围、版本与代码基线</a></li><li><a href="#sec-2">2. 技术栈与运行形态</a></li><li><a href="#sec-3">3. 架构与模块职责</a></li><li><a href="#sec-4">4. 检测管线与数据契约</a></li><li><a href="#sec-5">5. 修复执行管道</a></li><li><a href="#sec-6">6. 权限与提权模型</a></li><li><a href="#sec-7">7. 安全与威胁模型</a></li><li><a href="#sec-8">8. 数据与配置存储</a></li><li><a href="#sec-9">9. 选品工作台与本机商品分析</a></li><li><a href="#sec-10">10. 从源码运行、构建、发布与验收</a></li><li><a href="#sec-11">11. 已知限制、差距与扩展点</a></li><li><a href="#sec-12">参考源文件（相对 GameFixKit 仓库）</a></li></ol>
+        </details>
+        <div class="prose">
+          <aside class="note"><strong>文档基线</strong>　本文依据 <a href="https://github.com/shanhaiguanwu/Codex_workspace/tree/main/GameFixKit">GameFixKit 官方仓库</a>的 README、安全与验证文档以及源码整理，对应公开版 0.1.1。安装包已包含体检、修复与选品工作台等界面；<code>ai-goofish-monitor</code> 服务本体和本地模型不在包内，需要另行准备。文中区分应用已包含的能力、外部依赖与仍属规划的内容。</aside>
+          <h2 id="sec-1">1. 范围、版本与代码基线</h2>
 <p>本文依据 GameFixKit 官方仓库的公开资料整理，文档证据更新至 2026-11-10，并对公开 0.1.1 安装包做了只读的静态内容核对。<code>README.md</code>、<code>CHANGELOG.md</code> 与公开 0.1.1 发行物之间存在版本边界差异，开发者不能只看版本号推断功能：</p>
 <ul>
 <li><strong>公开安装包 0.1.1。</strong> 公开 Release 实际于 2026-11-11 上线，安装包自带 Python/Tk，已包含当前成品的检测、修复、选品工作台、本机文字分析与图文分析模块，共 49 个计划。其安装包内 <code>gamefixkit.__init__</code> 的版本为 <code>0.1.1</code>，且不包含 <code>ai-goofish-monitor</code> 服务本体或任何模型。</li>
@@ -225,7 +295,25 @@ python -m unittest discover -s tests -v
 <li><code>gamefixkit/local_ai.py</code>、<code>gamefixkit/local_analysis.py</code></li>
 <li><code>docs/evidence/38-configuration-integration-2026-11-09.md</code>、<code>docs/evidence/45-chinese-details-publish-verification-2026-11-10.md</code>、<code>docs/evidence/50-local-vision-analysis-verification-2026-11-10.md</code></li>
 </ul>
-<div class="doc-footline"><span>资料截至 2026-12-22；实现细节以官方源码为准。</span><a href="../projects/gamefixkit.html">← 返回 GameFixKit 项目介绍</a></div></article></div></main>
-<footer class="site-foot"><div class="wrap"><span>shanhaiguanwu · 技术文档</span><nav aria-label="站点链接"><a href="../">首页与下载</a><a href="../projects/">项目介绍</a><a href="../docs/">文档中心</a><a href="../tech/">技术文档</a><a href="https://github.com/shanhaiguanwu">GitHub</a></nav></div></footer>
+
+          <p class="doc-footnote">资料截至 2026-12-22；实现细节以官方源码为准。</p>
+        </div>
+        <section class="related">
+          <h2 class="related__title">相关页面与资料</h2>
+          <ul class="related__list"><li><a href="../projects/gamefixkit.html">项目详细介绍<svg class="ico" aria-hidden="true"><use href="#i-ext"/></svg></a></li><li><a href="../docs/gamefixkit.html">使用文档<svg class="ico" aria-hidden="true"><use href="#i-ext"/></svg></a></li><li><a href="https://github.com/shanhaiguanwu/Codex_workspace/tree/main/GameFixKit">GitHub 源码<svg class="ico" aria-hidden="true"><use href="#i-ext"/></svg></a></li><li><a href="https://github.com/shanhaiguanwu/Codex_workspace/blob/main/GameFixKit/README.md">官方 README<svg class="ico" aria-hidden="true"><use href="#i-ext"/></svg></a></li><li><a href="https://github.com/shanhaiguanwu/Codex_workspace/blob/main/GameFixKit/docs/SECURITY.md">安全边界与威胁模型<svg class="ico" aria-hidden="true"><use href="#i-ext"/></svg></a></li><li><a href="https://github.com/shanhaiguanwu/Codex_workspace/blob/main/GameFixKit/docs/VERIFICATION.md">测试与验收证据<svg class="ico" aria-hidden="true"><use href="#i-ext"/></svg></a></li><li><a href="https://github.com/shanhaiguanwu/Codex_workspace/blob/main/GameFixKit/docs/DESIGN.md">设计说明<svg class="ico" aria-hidden="true"><use href="#i-ext"/></svg></a></li></ul>
+        </section>
+        <nav class="pager" aria-label="上一页 / 下一页"><a class="pager__item pager__item--prev" href="../docs/gamefixkit.html"><small>上一页</small><span>GameFixKit 使用文档</span></a></nav>
+    </main>
+    <aside class="toc" aria-label="本页目录">
+      <p class="toc__title">本页目录</p>
+      <ol class="toc__list"><li><a href="#sec-1">1. 范围、版本与代码基线</a></li><li><a href="#sec-2">2. 技术栈与运行形态</a></li><li><a href="#sec-3">3. 架构与模块职责</a></li><li><a href="#sec-4">4. 检测管线与数据契约</a></li><li><a href="#sec-5">5. 修复执行管道</a></li><li><a href="#sec-6">6. 权限与提权模型</a></li><li><a href="#sec-7">7. 安全与威胁模型</a></li><li><a href="#sec-8">8. 数据与配置存储</a></li><li><a href="#sec-9">9. 选品工作台与本机商品分析</a></li><li><a href="#sec-10">10. 从源码运行、构建、发布与验收</a></li><li><a href="#sec-11">11. 已知限制、差距与扩展点</a></li><li><a href="#sec-12">参考源文件（相对 GameFixKit 仓库）</a></li></ol>
+    </aside>
+    <footer class="footer">
+      <div class="footer__inner">
+        <span>shanhaiguanwu · 技术文档</span>
+        <nav aria-label="站点链接"><a href="../">首页与下载</a><a href="../projects/">项目介绍</a><a href="../docs/">文档中心</a><a href="../tech/">技术文档</a><a href="https://github.com/shanhaiguanwu">GitHub</a></nav>
+      </div>
+    </footer>
+  </div>
 </body>
 </html>
