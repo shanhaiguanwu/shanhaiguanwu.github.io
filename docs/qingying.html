@@ -29,26 +29,30 @@
       <section aria-labelledby="install">
         <h2 id="install" tabindex="-1">按设备下载</h2>
         <h3>Android 7.0 及以上</h3>
-        <p><a href="https://github.com/shanhaiguanwu/shanhaiguanwu.github.io/releases/download/qingying-v1.0.0-public.10/Qingying-1.0.0-public-android.apk">下载 APK</a>，在 Android 设备上打开 APK 完成安装。手机端支持离线缓存。</p>
+        <p><a href="https://github.com/shanhaiguanwu/qingying/releases/download/qingying-v1.1.0-37/qingying-1.1.0-37-release.apk">下载 APK</a>，在 Android 设备上打开 APK 完成安装。手机端支持离线缓存。</p>
         <h3>Windows 10 / 11 x64</h3>
-        <p><a href="https://github.com/shanhaiguanwu/shanhaiguanwu.github.io/releases/download/qingying-windows-v1.0.0/Qingying-1.0.0-windows-x64-setup.exe">下载 EXE</a> · <a href="https://github.com/shanhaiguanwu/shanhaiguanwu.github.io/releases/download/qingying-windows-v1.0.0/Qingying-1.0.0-windows-x64.zip">下载安装 ZIP</a>。ZIP 需要先解压。运行 EXE 后，从开始菜单打开清影。</p>
+        <p><a href="https://github.com/shanhaiguanwu/qingying/releases/download/qingying-windows-v1.1.0-32/Qingying-1.1.0-windows-x64-setup.exe">下载 EXE</a>。运行安装程序后，从开始菜单打开清影；可直接覆盖旧版并保留已有的收藏、观看历史和数据库。</p>
+        <p><strong>Android 升级前请核对签名：</strong>本站旧公开版 1.0.0 和 1.1.0.31–33 使用旧证书，不能直接覆盖到 1.1.0.37。请先备份并导出需要保留的数据，卸载一次后再安装新版；卸载会清除应用本地数据。1.1.0.26–30 与 1.1.0.34–36 可直接覆盖升级。详见<a href="https://github.com/shanhaiguanwu/qingying">当前版本说明</a>与<a href="https://github.com/shanhaiguanwu/qingying/blob/main/verification/RELEASE-37-32.md">1.1.0.37 发布记录</a>。</p>
         <p class="guide-return"><a href="#page-toc">返回本页目录</a></p>
       </section>
       <section aria-labelledby="start">
         <h2 id="start" tabindex="-1">添加内容并播放</h2>
         <ol>
-          <li>公开版首次打开时片源为空。可以打开一个本地视频，输入 HTTP 或 HTTPS 视频直链，或添加自己使用的 MacCMS 接口。</li>
-          <li>使用 MacCMS 片源时，可搜索影片并在详情页选择剧集和可用线路。</li>
+          <li>当前正式版内置本地混合片源配置，默认包含“大师兄”等片源入口；实际可用片源和线路取决于片源配置与网络条件。</li>
+          <li>搜索影片后，在详情页选择剧集和可用线路。</li>
+          <li>也可以打开本地视频、输入 HTTP 或 HTTPS 视频直链，或添加自己使用的 MacCMS 接口。</li>
           <li>用收藏和观看历史管理片库。可用线路与播放稳定性取决于片源和网络。</li>
+          <li>播放失败时，可在“播放恢复中心”查看恢复阶段、候选线路与失败原因，重试、重新搜索或手动选择线路。Android 端还支持后台下载、画中画和 DLNA 控制。</li>
         </ol>
-        <p>公开版的原片源账号、互动和云同步不可用。后台缓存、画中画与屏幕亮度控制由 Android 端提供。</p>
+        <p>原片源账号、评论、弹幕、云收藏和云历史为可选功能，实际可用性取决于片源、账号与网络条件。</p>
         <p class="guide-return"><a href="#page-toc">返回本页目录</a></p>
       </section>
       <section aria-labelledby="verify">
         <h2 id="verify" tabindex="-1">版本与文件校验</h2>
-        <p>从 <a href="https://github.com/shanhaiguanwu/shanhaiguanwu.github.io/releases/tag/qingying-v1.0.0-public.10">Android 发行页</a> 或 <a href="https://github.com/shanhaiguanwu/shanhaiguanwu.github.io/releases/tag/qingying-windows-v1.0.0">Windows 发行页</a> 下载 <code>SHA256SUMS.txt</code>。在下载目录运行以下 PowerShell 命令，将结果与清单里同名文件的 SHA-256 比较。</p>
-        <pre><code>Get-FileHash -Algorithm SHA256 .\Qingying-1.0.0-windows-x64-setup.exe</code></pre>
-        <p>命令以 Windows 安装包为例。校验 APK 或 ZIP 时，把文件名换成实际下载的文件名，并使用对应平台的清单。</p>
+        <p>Android 安装包及同名 <code>.sha256</code> 文件见 <a href="https://github.com/shanhaiguanwu/qingying/releases/tag/qingying-v1.1.0-37">Android 发行页</a>；Windows 安装包及 <code>SHA256SUMS.txt</code> 见 <a href="https://github.com/shanhaiguanwu/qingying/releases/tag/qingying-windows-v1.1.0-32">Windows 发行页</a>。在下载目录运行以下 PowerShell 命令，将结果与清单中对应文件的 SHA-256 比较。</p>
+        <pre><code>Get-FileHash -Algorithm SHA256 .\Qingying-1.1.0-windows-x64-setup.exe
+Get-FileHash -Algorithm SHA256 .\qingying-1.1.0-37-release.apk</code></pre>
+        <p>Android <code>.sha256</code> 文件的第一列是 APK 的 SHA-256，第二列是文件名。Windows 安装程序未进行代码签名。Android 正式版的固定签名证书可查看<a href="https://github.com/shanhaiguanwu/qingying/releases/tag/qingying-v1.1.0-37">1.1.0.37 发行说明</a>；两个平台的哈希分别以各自发行页的清单为准。</p>
       </section>
       <p class="guide-return"><a href="#page-toc">返回本页目录</a></p>
     </article>
