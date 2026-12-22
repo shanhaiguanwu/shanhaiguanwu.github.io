@@ -353,7 +353,82 @@
     });
   }
 
+  /* Copy buttons for code blocks: one button per <pre> in the article body. */
+  function initCodeCopy() {
+    const pres = document.querySelectorAll(".prose pre");
+    if (!pres.length) return;
+
+    function legacyCopy(text) {
+      const area = document.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.top = "0";
+      area.style.opacity = "0";
+      document.body.append(area);
+      area.select();
+      let ok = false;
+      try {
+        ok = document.execCommand("copy");
+      } catch (error) {
+        ok = false;
+      }
+      area.remove();
+      return ok;
+    }
+
+    pres.forEach((pre) => {
+      const code = pre.querySelector("code") || pre;
+      if (!pre.parentElement || pre.parentElement.classList.contains("code-block")) return;
+
+      const wrap = document.createElement("div");
+      wrap.className = "code-block";
+      pre.replaceWith(wrap);
+      wrap.append(pre);
+
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "code-copy";
+      button.textContent = "复制";
+      button.setAttribute("aria-label", "复制代码");
+
+      const status = document.createElement("span");
+      status.className = "sr-only";
+      status.setAttribute("role", "status");
+
+      wrap.append(button, status);
+
+      let timer;
+      button.addEventListener("click", async () => {
+        const text = code.textContent.replace(/\s+$/, "");
+        let ok = false;
+        if (navigator.clipboard && window.isSecureContext) {
+          try {
+            await navigator.clipboard.writeText(text);
+            ok = true;
+          } catch (error) {
+            ok = false;
+          }
+        }
+        if (!ok) ok = legacyCopy(text);
+
+        button.textContent = ok ? "已复制" : "复制失败";
+        button.setAttribute("aria-label", ok ? "已复制" : "复制失败");
+        button.dataset.copied = ok ? "true" : "false";
+        status.textContent = ok ? "已复制到剪贴板" : "复制失败";
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          button.textContent = "复制";
+          button.setAttribute("aria-label", "复制代码");
+          delete button.dataset.copied;
+          status.textContent = "";
+        }, 1800);
+      });
+    });
+  }
+
   initToc();
   initDrawer();
   initSearch();
+  initCodeCopy();
 })();

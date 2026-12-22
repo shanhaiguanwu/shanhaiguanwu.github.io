@@ -136,6 +136,12 @@ components:
     textColor: "{colors.ink}"
     rounded: "{rounded.md}"
     padding: "0.9rem 1.1rem"
+  code-copy:
+    backgroundColor: "{colors.bg}"
+    textColor: "{colors.muted}"
+    rounded: "{rounded.sm}"
+    padding: "0 0.65rem"
+    height: "1.875rem"
 ---
 
 # Design System: shanhaiguanwu 个人项目站
@@ -259,6 +265,10 @@ components:
 
 右栏粘性列表，标题“本页目录”为 0.75rem / 700 / 0.08em 的浅灰蓝小字。列表左侧一条 1px `line`，条目 0.8125rem 灰蓝、左侧 2px 透明边；滚动到某节时该条左侧变 2px 文档蓝并变蓝加粗（`aria-current="location"`）。窄屏用同一个列表放进 `details.toc-inline`。
 
+### 代码块与复制按钮
+
+`.prose pre` 用 `code-bg` 底、1px 描边、8px 圆角，等宽 0.875rem / 1.7。页面加载时脚本把每个代码块包进 `.code-block`（相对定位），在右上角放一枚 0.75rem / 600 的“复制”按钮：白底、1px `line-2` 描边、6px 圆角、高 1.875rem；悬停描边变 `ink-2`。点击后按钮文字变“已复制”（描边与文字变文档蓝，1.8 秒后恢复），旁边的 `role="status"` 隐藏文字段供读屏播报。代码块右侧留 4.25rem 内边距让按钮避开首行；≤639px 时按钮改为独占一行、右对齐放在代码块上方，不盖住可横向滚动的代码。
+
 ### 文档信息标签 / 提示框 / 翻页
 
 - **标签**：`ul.doc__meta li`，6px 圆角、1px `line` 描边、0.8125rem / 600 / 灰蓝，13px 左右内边距。
@@ -274,6 +284,7 @@ components:
 - **Do** 正文栏保持 50rem 上限与 16px / 1.75 的阅读节奏。
 - **Do** 用整块浅底加 1px 描边做提示框（如“文档基线”）。
 - **Do** 状态同时用文字（`aria-current`、标签）表达，不只靠颜色。
+- **Do** 每个代码块都带“复制”按钮，点击后显示“已复制”。
 
 ### Don't:
 - **Don't** 在标题上方加眉题（eyebrow），也不给正文章节加 01、02 编号——编号只留在技术文档自己的“1. …”原文里。
