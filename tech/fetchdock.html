@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="FetchDock 完整技术文档：架构、模块职责、关键流程、数据与安全边界、构建、测试和发布。">
+  <title>FetchDock 技术文档 · shanhaiguanwu</title>
+  <link rel="stylesheet" href="../assets/article.css">
+  <script src="../assets/article.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到正文</a>
+  <header class="site-head"><div class="wrap"><a class="brand" href="../">shanhaiguanwu</a><nav class="site-nav" aria-label="网站导航"><a href="../projects/">项目介绍</a><a href="../docs/">文档中心</a><a href="../tech/" aria-current="page">技术文档</a><a href="https://github.com/shanhaiguanwu">GitHub <span class="ext" aria-hidden="true">↗</span></a></nav></div></header>
+<nav class="crumbs wrap" aria-label="面包屑"><a href="../">首页</a><span aria-hidden="true">/</span><a href="./">技术文档</a><span aria-hidden="true">/</span><span aria-current="page">FetchDock 技术文档</span></nav>
+<main id="main" class="wrap"><header class="doc-hero"><p class="eyebrow">Technical document · 03</p><h1 class="display-title">FetchDock 技术文档</h1><p class="display-lead">从桌面下载内核到浏览器扩展、Native Messaging 桥接与 aria2 兼容 RPC：理解 FetchDock 的下载模型、换址校验、安全边界与验证方式。</p><div class="doc-meta"><span>桌面版 2.0.14</span><span>纯浏览器版 2.0.11</span><span>资料整理 2026-12-22</span></div></header><div class="doc-layout"><aside class="doc-sidebar" aria-label="文档导航"><nav class="doc-toc" aria-label="本页目录"><div class="doc-toc__title">本页目录</div><ol><li><a href="#sec-1">1. 技术栈与运行环境</a></li><li><a href="#sec-2">2. 架构总览</a></li><li><a href="#sec-3">3. 目录与模块职责</a></li><li><a href="#sec-4">4. 关键机制</a></li><li><a href="#sec-5">5. 数据、配置与凭据存储</a></li><li><a href="#sec-6">6. 构建、打包与发布</a></li><li><a href="#sec-7">7. 测试与验证范围</a></li><li><a href="#sec-8">8. 安全边界与已知限制</a></li><li><a href="#sec-9">9. 实现与历史资料的差异说明</a></li><li><a href="#sec-10">参考源文件（相对 FetchDock 仓库）</a></li></ol></nav><div class="doc-aside-links" aria-label="相关页面与资料"><a href="../projects/fetchdock.html">项目详细介绍</a><a href="../docs/fetchdock.html">使用文档</a><a href="https://github.com/shanhaiguanwu/FetchDock">GitHub 源码 ↗</a><a href="https://github.com/shanhaiguanwu/FetchDock#readme">官方 README ↗</a><a href="https://github.com/shanhaiguanwu/FetchDock/blob/main/docs/IMPLEMENTATION.md">实现与验证记录 ↗</a><a href="https://github.com/shanhaiguanwu/FetchDock/tree/main/docs/adr">架构决策记录 ADR ↗</a><a href="https://github.com/shanhaiguanwu/FetchDock/blob/main/docs/VERIFICATION.md">验证范围 ↗</a></div></aside><article class="prose doc-body"><aside class="note"><strong>文档基线</strong>　本文依据 <a href="https://github.com/shanhaiguanwu/FetchDock">FetchDock 官方仓库</a>的 README、docs、ADR 与发布文档整理，对应桌面版 2.0.14 和纯浏览器版 2.0.11。历史验证数字只对应其标注的版本，不代表所有发行物的当前全量结果。</aside><p>本文依据 FetchDock 官方仓库的公开资料撰写，基线为 <strong>桌面版 2.0.14</strong>：<code>fetchdock/app_version.py</code>、<code>package.json</code>、<code>browser_ext/manifest.json</code>、安装器默认版本与 2.0.14 发行说明一致（对应提交 <code>675d087</code>）。纯浏览器版单独发行，最新为 <strong>2.0.11</strong>。文中的历史测试数字均标注了所属版本，不代表 2.0.14 的全量验证结果。</p>
+<h2 id="sec-1">1. 技术栈与运行环境</h2>
+<p>桌面核心建立在 Python 标准库与 tkinter 之上：<code>urllib.request</code> 处理 HTTP(S)、代理、重定向和更新检查，<code>threading</code> / <code>queue</code> 调度线程，<code>tkinter</code> 绘制界面，<code>http.server.ThreadingHTTPServer</code> 提供回环桥接，<code>sqlite3</code> 保存下载历史，JSON 保存设置与未完成任务。普通 HTTP(S) 下载不依赖第三方 Python 包。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>维度</th>
+<th>2.0.14 口径</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>桌面平台</td>
+<td>Windows x64；安装器 <code>ArchitecturesAllowed=x64compatible</code>、<code>MinVersion=10.0</code>、<code>PrivilegesRequired=lowest</code>，默认安装到 <code>D:\Program Files\FetchDock</code></td>
+</tr>
+<tr>
+<td>源码运行</td>
+<td><code>run.bat</code> 检查 Python ≥3.10 且带 tkinter；README 与构建说明的验证环境是 Windows x64 Python 3.13</td>
+</tr>
+<tr>
+<td>发行包组件</td>
+<td>CPython 3.13.3、Tcl/Tk 8.6、pycryptodome 4.2.0、PyInstaller bootloader 6.22.3；FFmpeg / ffprobe 9.0.2 Gyan Essentials、yt-dlp 2026.10.26</td>
+</tr>
+<tr>
+<td>可选组件</td>
+<td>构建时锁定 curl_cffi 0.17.0、cffi 2.1.1、pycparser 3.12、certifi 2026.11.20 及 SHA-256，随包以 <code>tls-backend.zip</code> 提供</td>
+</tr>
+<tr>
+<td>浏览器端</td>
+<td>Manifest V3，面向 Edge / Chrome；<code>minimum_chrome_version</code> 为 111；扩展测试用 Node.js 与 jsdom 26.1.0（仅开发依赖）</td>
+</tr>
+<tr>
+<td>许可</td>
+<td>项目为 AGPL-3.0-or-later；网盘适配源自 LinkSwift，第三方 MIT 许可与媒体工具许可随包保留</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="sec-2">2. 架构总览</h2>
+<pre><code class="language-text">Edge / Chrome（桌面配套扩展，MV3）
+  页面脚本：MAIN 世界运行 cloud-runtime + 打包后的 LinkSwift；ISOLATED 世界运行
+           cloud-content、content、shared；页面与脚本经同源 postMessage 通信
+        │
+        ▼
+  background.js（service worker）
+    ├─ 任务/资源/任务面板 ──HTTP 127.0.0.1:16788–16797──▶ BrowserBridge
+    │     /ping /add /tasks /action /jsonrpc                 ├─ 回调 GUI 主线程（队列/Future）
+    │                                                        └─ aria2 兼容路由到 Aria2Service
+    ├─ 网盘 API ──connectNative(&quot;com.tdm.downloader&quot;)──▶ FetchDockNative（native_host.py）
+    │                                                    └─ cloud_request.py：域名组策略、会话转发
+    ├─ {&quot;action&quot;:&quot;launch&quot;} ──Native Messaging──▶ native_host.py（互斥量、探测 /ping）──▶ FetchDock.exe
+    └─ resources 页面：轮询 /tasks、发送 /action（仅扩展自身页面可调用对应消息）
+
+FetchDock 桌面（gui.py，Tk 主线程 + 任务线程）
+    ├─ DownloadTask（HTTP/HTTPS）  HlsDownloader  DashDownloader  VideoDownloader
+    ├─ 队列、设置、批量导入、诊断、下载历史（SQLite）、镜像决策
+    └─ 网络线程只把工作交给主线程；Tk 控件不在 HTTP/下载线程中访问
+
+纯浏览器版：background.js 的 browserOnly 分支 → chrome.downloads.download
+</code></pre>
+<p>两条浏览器到桌面的通道职责不同：<strong>普通任务提交走回环 HTTP 桥接</strong>；<strong>Native Messaging 只承担固定 <code>launch</code> 和受限的 <code>cloud_request</code></strong>。</p>
+<h2 id="sec-3">3. 目录与模块职责</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>路径</th>
+<th>职责</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fetchdock/downloader.py</code></td>
+<td>HTTP/HTTPS 任务状态机：探测、分片布局与动态拆分、单文件偏移写、重试、过期续链、手动换址、浏览器回接、文件名与代理绕过</td>
+</tr>
+<tr>
+<td><code>fetchdock/gui.py</code></td>
+<td>Tk 桌面应用：队列调度、任务持久化与恢复、设置页、批量导入/诊断/历史入口、桥接与 aria2 宿主回调；<code>run_gui()</code> 用互斥量保证单实例</td>
+</tr>
+<tr>
+<td><code>fetchdock/browser_bridge.py</code></td>
+<td>回环 HTTP 服务：绑定地址、端口顺延、Host/Origin/Content-Type 门禁、路由与请求体上限；业务交给注入的回调</td>
+</tr>
+<tr>
+<td><code>fetchdock/aria2_rpc.py</code></td>
+<td>JSON-RPC 子集、<code>token:</code> 鉴权、<code>dir</code>/<code>out</code> 相对路径约束、GID 与状态映射；本身不监听端口</td>
+</tr>
+<tr>
+<td><code>fetchdock/native_host.py</code>、<code>cloud_request.py</code>、<code>cloud_policy.json</code></td>
+<td>原生消息清单注册与 stdio 分帧、固定启动、网盘 API 转发与九组域名策略</td>
+</tr>
+<tr>
+<td><code>fetchdock/mirror_source.py</code></td>
+<td>镜像映射与公开路径白名单、候选生成、探活/测速、推荐决策</td>
+</tr>
+<tr>
+<td><code>fetchdock/tls_backend.py</code></td>
+<td>可选 curl_cffi 适配、随包组件安装校验、反爬拦截页识别</td>
+</tr>
+<tr>
+<td><code>fetchdock/hls_downloader.py</code>、<code>dash_downloader.py</code>、<code>video_downloader.py</code></td>
+<td>HLS/DASH 播放列表解析、分片下载与 FFmpeg 转封装；yt-dlp 子进程下载</td>
+</tr>
+<tr>
+<td><code>fetchdock/batch_import.py</code>、<code>download_history.py</code>、<code>diagnostics.py</code>、<code>transfer.py</code></td>
+<td>批量导入本地预览、SQLite 历史、失败分类、任务规范化与日志脱敏</td>
+</tr>
+<tr>
+<td><code>fetchdock/updater.py</code>、<code>native_chrome.py</code>、<code>caption_menu.py</code>、<code>ui_theme.py</code>、<code>paths.py</code></td>
+<td>GitHub 更新、Windows 标题栏与弹出菜单、主题、应用路径</td>
+</tr>
+<tr>
+<td><code>browser_ext/</code></td>
+<td>扩展清单、<code>background.js</code>、<code>content.js</code>、<code>shared.js</code>、资源页/选项页、<code>tdm-client.js</code>、<code>auto-update.js</code>、<code>cloud-*.js</code>、<code>vendor/</code> 与生成物 <code>cloud/linkswift.js</code></td>
+</tr>
+<tr>
+<td><code>tools/</code>、<code>upstream/</code>、<code>tests/</code>、<code>release/</code>、<code>docs/</code></td>
+<td>适配构建与测速工具；上游快照与本地适配源；桌面/JS 测试；打包发布脚本；设计与验证文档</td>
+</tr>
+</tbody>
+</table></div>
+<p>网盘适配源是 <code>upstream/LinkSwift-adapter/LinkSwift.user.js</code>，由 <code>tools/build_cloud.py</code> 生成 <code>browser_ext/cloud/linkswift.js</code>，<code>--check</code> 校验一致；桥接新能力按 2.0.5 记录放在 <code>background.js</code>，不改被嵌入适配源的 <code>tdm-client.js</code>。</p>
+<h2 id="sec-4">4. 关键机制</h2>
+<h3>4.1 HTTP 下载与单文件偏移写入</h3>
+<ol>
+<li><strong>探测</strong>：向目标发 <code>Range: bytes=0-0</code>。有效的 206 须返回精确的 <code>Content-Range: bytes 0-0/总长</code> 与单字节长度；否则按整包 <code>Content-Length</code> 识别大小。探测同时记录 <code>ETag</code>、<code>Content-Disposition</code>、<code>Content-Type</code> 与跳转后的最终地址。若服务器不支持 Range、文件大小未知，或下载中忽略 Range 返回 200 / 无效 206，则清理当前分片并降级为单线程整包下载。</li>
+<li><strong>分片</strong>：默认每任务 8 线程（1–64），默认同时 3 个任务（1–16，均可配置）。有 Range 时按线程数生成互不重叠的连续区间，每个区间有稳定“区间序号”。空闲线程可调用 <code>_split_active_segment()</code>：取剩余最多的活动区间，仅当剩余至少 2×<code>MIN_SPLIT_SIZE</code>（256 KiB）时把尾半切给新线程；新区间使用新序号并先持久化布局再写入。</li>
+<li><strong>单文件</strong>：数据文件固定为 <code>&lt;最终文件名&gt;.tdm.part</code>。<code>_preallocate()</code> 按总长减去现有大小计算还需空间，先用 <code>shutil.disk_usage</code> 检查剩余空间，再 <code>truncate(total)</code>。每个工作线程各自以无缓冲 <code>r+b</code> 打开同一文件，<code>seek(起始偏移 + 已完成字节)</code> 后写入；写入后更新内存进度表。</li>
+<li><strong>提交顺序与收尾</strong>：断点元数据为 <code>&lt;最终文件名&gt;.tdm.json</code>，当前 <code>format=3</code>，保存 <code>url</code>、<code>filename</code>、<code>total</code>、<code>threads</code>、<code>use_range</code>、<code>degraded</code>、<code>etag</code>、<code>source_url</code>、<code>created</code> 以及 <code>segments</code> / <code>downloaded</code>。保存前若已有进度，先对数据文件 <code>fsync</code>；元数据先写临时文件、<code>fsync</code> 后 <code>os.replace</code>。进度落盘按 2 秒节流，线程全部结束后强制一次。收尾时校验每个有限区间完整且数据文件大小等于总长，<code>fsync</code> 后 <code>os.replace(数据文件, 最终文件)</code>，再清理元数据。状态名仍保留 <code>merging</code> 以兼容界面，但已没有合并拷贝阶段。</li>
+<li><strong>旧格式迁移</strong>：2.0.4 及更早版本的 <code>.part.N</code> 按“区间序号 → 文件路径”映射，而不是按列表位置 <code>zip</code>；把每个旧分片从已记录偏移之后补写进单文件，新断点保存成功后才删除旧文件。中途失败保留原件；若 <code>format</code> 不是 3，恢复时不会信任旧进度表，相关字节会重新下载。</li>
+</ol>
+<p>普通错误最多重试 5 次并指数退避（上限 8 秒）；过期类状态码 401/403/404/410 快速重试 3 次后转入续链。回环与私网地址在未显式指定代理时自动直连，避免系统代理截走本机或内网请求。</p>
+<h3>4.2 续传身份、续链与换址</h3>
+<p><strong>续传身份</strong>（<code>_check_identity</code>）用于判断新旧地址是否仍是同一文件。当前实现在以下情况拒绝续传：总长不一致；双方都提供强 ETag 且不一致；原内容不是 HTML 而新响应变成 HTML；原来依赖 Range 而新地址不再支持分段。弱 ETag（<code>W/...</code>）不用于拒绝；没有可比指纹时只能依赖大小、Range 等弱信号，手动换址须自行确认是同一文件。与 ADR-0002 早期条文的差异见第 9 节。</p>
+<p><strong>自动续链</strong>依据保存的原始入口 <code>source_url</code>：</p>
+<ul>
+<li>Hugging Face 的 <code>huggingface.co</code> 文件 URL（含 datasets/spaces，<code>blob</code> 或 <code>resolve</code>）会规范成 <code>resolve</code> 并加 <code>download=true</code>，保留仓库、版本和路径。</li>
+<li>普通下载若最初地址跳转到最终临时地址，初始地址存入 <code>source_url</code>；任务与断点元数据都保存它。</li>
+<li>遇到过期类错误先尝试已配置的“续链命令”：经系统 shell 执行，旧地址经环境变量 <code>TDM_EXPIRED_URL</code> 传入，最后一行 stdout 须是合法 HTTP(S) URL。若没有可用结果且存在 <code>source_url</code>，则带轻量 Range 与 <code>no-cache</code> 重新访问原始入口，取响应最终地址。</li>
+<li>新地址仍要通过探测与身份校验（含实际 Range 响应），才会提交并沿用原分片继续。防御性上限为 30 轮；连续 3 轮没有字节进展就进入 <code>expired</code> 并保留现场。自动续链不会重新登录，私有或受限文件仍需有效权限与请求头。</li>
+</ul>
+<p><strong>手动换址与浏览器回接</strong>都在任务工作线程里先校验候选地址、后提交，不阻塞 GUI。校验失败时原地址、原断点和元数据保持不变。浏览器回接针对单个普通 HTTP(S) 文件：主线程发出限时回接令牌，扩展只推送一项即配对；身份校验通过后，若无法复用同一地址的强 ETag，则对该任务所有已保存区间逐段请求新地址的对应 Range，要求返回精确 206、<code>Content-Encoding: identity</code>，有强 ETag 时还带 <code>If-Match</code>，并将响应字节与本地 <code>.tdm.part</code> 对应区间逐字节比较。任一段不一致就拒绝。这补足了跨地址时 ETag 作用域不同的问题，代价是大文件核对耗时。</p>
+<h3>4.3 文件名安全</h3>
+<p><code>infer_filename</code> 按 <code>Content-Disposition</code> 的 <code>filename*</code>（优先）、普通 <code>filename</code>、URL 末段、<code>download</code> 兜底的顺序取名。<code>sanitize_filename</code> 的顺序是：去首尾空白与尾部 <code>.</code>/空格 → 将 <code>&lt;&gt;:&quot;/\\|?*</code> 和控制字符替换为 <code>_</code> → 再 <code>rstrip(&quot;. &quot;)</code> → 拒绝空、<code>.</code>、<code>..</code> → 对 Windows 保留设备名（<code>CON</code>、<code>PRN</code>、<code>AUX</code>、<code>NUL</code>、<code>CONIN$</code>、<code>CONOUT$</code>、<code>COM1–9</code>、<code>LPT1–9</code>）前置 <code>_</code> → 超过 200 字符时截断主干并尽量保留扩展名。<code>.tar.gz</code>、<code>.tar.xz</code> 等常见复合后缀在拆分时作为整体保留。<code>unique_filename</code> 在已存在同名文件或同批保留名时，于扩展名前追加 <code> (1)</code>、<code> (2)</code>。这套逻辑防止路径穿越、非法 Windows 名称和无意覆盖，不是恶意文件扫描器。</p>
+<h3>4.4 队列、线程模型与状态恢复</h3>
+<p>Tk 控件由主线程独占。<code>DownloaderApp</code> 通过 <code>_running_count()</code> 把 <code>idle</code>、<code>probing</code>、<code>running</code>、<code>merging</code> 计入并行槽位；<code>_should_queue_task()</code> 在槽位已满、队列前面已有排队项，或同一目录下旧任务线程尚未退出时把新任务置为 <code>queued</code>。<code>_try_start_queued()</code> 按列表顺序填满空槽；拖动队列会暂缓自动启动。修改每任务线程数时对未完成任务调用 <code>set_thread_limit</code>，超出新上限的活动分片让出并回到待调度；提高同时下载数会立即补位。yt-dlp 无法热改参数，线程数下次启动生效。</p>
+<p>程序关闭或保存时把未完成任务写入 <code>tasks.json</code>；重启时重建为暂停任务并保留文件名、总长、URL、保存目录、线程数、限速、代理、附加请求头、原始入口以及待校验的换址/镜像/回接信息，用户点“继续”才会联网。下载完成的任务由队列移入 <code>history.sqlite3</code>。桥接动作经 <code>Future</code> 投递主线程执行，最多等待 8 秒，超时返回“桌面端繁忙”。</p>
+<h3>4.5 HLS、DASH 与 yt-dlp</h3>
+<ul>
+<li><strong>HLS</strong>（<code>hls_downloader.py</code>）：解析主播放列表并按 <code>BANDWIDTH</code> 选择码率变体；解析媒体播放列表，按线程上限并发下载 TS 分片，分片并发由 <code>FragmentSlots</code> 控制；相对地址按播放列表 URL 解析。支持 <code>EXT-X-KEY</code> 的 AES-128-CBC 分片，密钥缓存后交给 pycryptodome 解密；未安装依赖时明确报错。分片拼接为 TS 后，有 FFmpeg 则以 <code>-c copy</code> 转封装 MP4，否则保留 TS 并提示。播放列表/分片过期时可刷新重试，播放列表级失效可走续链回调。</li>
+<li><strong>DASH</strong>（<code>dash_downloader.py</code>）：用标准库 XML 解析 MPD，选择最高码率的视频轨和音频轨；支持 <code>SegmentTemplate</code>（<code>$Number$</code> 补零与 <code>startNumber</code>、<code>$Time$</code>、<code>$RepresentationID$</code>）以及带 <code>BaseURL</code> 的 MPD，下载初始化段与媒体分片；有 FFmpeg 时以 <code>-c copy</code> 合成 MP4，否则保留轨道文件。检测到 <code>ContentProtection</code> 会明确提示 DRM 加密暂不支持；仅支持部分 MPD 形态，并非完整 DASH 客户端。</li>
+<li><strong>yt-dlp</strong>：<code>video_downloader.py</code> 按真实主机名匹配视频站点（非 URL 子串），把线程数映射为 <code>-N</code>、限速映射为 <code>--limit-rate</code>，以 <code>after_move</code> 输出取得最终路径；优先使用安装目录 <code>bin/</code> 中的 yt-dlp/FFmpeg，其次 <code>PATH</code>，源码运行需自备。</li>
+</ul>
+<p>HLS/DASH 使用各自的播放列表、分片缓存和 FFmpeg 流程，不应直接等同于普通 HTTP 任务的单文件偏移写与断点保证。</p>
+<h3>4.6 镜像测速与 failover</h3>
+<p><strong>触发时机</strong>：只在任务首次探测（<code>_probe()</code>）抛出连接类异常时通知界面测速。<code>mirror_source.is_connection_failure</code> 将 5xx、<code>URLError</code>（DNS、连接、TLS 握手）及超时/<code>OSError</code> 视为连接失败；401/403/404/410 等过期或权限类交给续链流程。分片下载中途失败不触发测速，仍走重试。同一任务只测速一次，自动测速默认开启但可关闭。</p>
+<p><strong>候选与测速</strong>：当前 <code>MIRROR_MAP</code> 只有三条主机映射：<code>huggingface.co</code> 换主机为 <code>hf-mirror.com</code>；<code>github.com</code> 与 <code>raw.githubusercontent.com</code> 加前缀 <code>https://gh-proxy.com/</code>。仅当原地址为 HTTPS（默认端口 443 或空）、无片段、无查询串（Hugging Face 仅允许 <code>download=true</code>）、路径匹配公开文件白名单，且任务附加请求头只含 <code>Accept</code>、<code>Accept-Encoding</code>、<code>Referer</code>、<code>User-Agent</code> 这类安全集合时才生成镜像候选；否则只返回直连。候选总数上限 4（直连 + 最多 3 个镜像）。测速分两次请求：先用 <code>Range: bytes=0-0</code> 探活并记录首字节延迟（5 秒超时），连通后用 <code>Range: bytes=0-8388607</code> 在 1.5 秒窗口测吞吐；候选并发，直连测速绕过环境变量代理，浏览器 UA 在非 4xx 错误时换 curl UA 重试。推荐条件是：直连不可达且至少一个镜像连通，或最佳镜像速度 ≥ 直连的 1.3 倍；否则不弹窗。</p>
+<p><strong>切换语义</strong>：<code>switch_source()</code> 只登记待验证的镜像地址；工作线程 <code>_probe_mirror()</code> 验证镜像返回的是 200/206 且不是 HTML 文件，之后才清空原数据文件、区间、进度与身份信息，并从头下载。镜像的 ETag 常由镜像站生成，不为换源放宽同一文件校验；校验失败保留原地址和断点。结果只持久化自动测速开关 <code>mirror_autotest</code> 与最近一次摘要 <code>mirror_last_result</code>，不包含用户链接、Cookie 或签名参数。</p>
+<h3>4.7 回环桥接、Native Messaging 与浏览器扩展</h3>
+<p><strong>回环 HTTP 桥接</strong>（<code>browser_bridge.py</code>）默认绑定 <code>127.0.0.1</code>，从 16788 起最多尝试 10 个端口。当前路由为 <code>GET /ping</code>、<code>GET /tasks</code>、<code>POST /add</code>、<code>POST /action</code>、<code>POST /jsonrpc</code>（桥接版本 1.1）。门禁包括：</p>
+<ul>
+<li>Host 头的主机名只能是 <code>127.0.0.1</code> 或 <code>localhost</code>，防 DNS 重绑定；</li>
+<li>带 <code>Origin</code> 的请求，非 RPC 路径只接受 <code>chrome-extension://</code> 前缀；<code>/jsonrpc</code> 只接受与配置 <code>rpc_origin</code> 完全相同的 Origin。无 Origin 的本地客户端（脚本、curl）可通过；</li>
+<li><code>/add</code>、<code>/action</code> 要求 <code>Content-Type: application/json</code>，请求体最大 8 MiB；<code>/jsonrpc</code> 允许 <code>application/json</code> 或 <code>text/plain</code>，最大 2 MiB；</li>
+<li><code>/tasks</code> 快照仅含 <code>id</code>、<code>name</code>、<code>state</code>、<code>kind</code>、<code>dir</code>、<code>downloaded</code>、<code>total</code>、<code>progress</code>、<code>speed</code>、<code>eta</code>、<code>error</code>，不含 URL、请求头或 Cookie；<code>/action</code> 只接受 <code>pause</code>、<code>resume</code>、<code>cancel</code>、<code>open</code>，任务 ID 须匹配 <code>[0-9a-f]{6,32}</code>。</li>
+</ul>
+<p>需要强调：这套门禁限制的是<strong>浏览器网页的跨源访问</strong>，并非进程级鉴权。当前代码对所有 <code>chrome-extension://</code> Origin 开放非 RPC 路由，不再按 FetchDock 扩展 ID 过滤；任意本机进程也可不带 Origin 直接访问。扩展消息层另设 <code>isOwnPage(sender)</code>，只有扩展自身页面能触发任务列表/操作消息；ADR-0003 标题中“只接受本扩展”的表述强于当前实现。</p>
+<p><strong>任务传输</strong>（<code>tdm-client.js</code>）：先探测 <code>/ping</code>，必要时经 Native Messaging 的 <code>launch</code> 启动桌面，再向 <code>/add</code> 提交。每批最多 50 项或 JSON 请求体 7 MiB（先到者为准），全部批次在首个 POST 前完成构造和校验。逐批检查 <code>ok</code>、<code>results</code> 长度、每项布尔 <code>ok</code> 与 <code>added</code>；某批超时或异常时，该批及后续未发送项标记为未确认/未提交，<strong>不自动重发</strong>。<code>background.js</code> 的 <code>sendItems</code> 会按选项收集 Referer 与 Cookie。</p>
+<p><strong>自动接管</strong>（<code>background.js</code> 的 <code>chrome.downloads.onDeterminingFilename</code>）：开启选项并授予可选权限 <code>downloads</code> 后才注册。它结合 webRequest 记录的原始请求与最终响应，只考虑非无痕、非扩展自身发起、未暂停、<code>danger === &quot;safe&quot;</code>、仍为 <code>in_progress</code>、原始请求为 GET、原始与最终 URL 均为 HTTP(S) 且无 HTTPS→HTTP 降级、文件名属于 archive/model/video/audio/doc/image（不含安装包类，<code>.iso</code>/<code>.cab</code> 显式排除）、响应 200、<code>Content-Length</code> 为正数、有非空 MIME、无压缩编码且记录不超过 10 秒的下载。随后以 <code>source: &quot;browser-auto-capture&quot;</code>、预期大小与 MIME 请求 <code>/add</code>；桌面复用预检并确认入队且 <code>added === 1</code> 后，扩展再次确认浏览器任务仍安全且在进行中，才取消浏览器任务；任一步失败或超时都让浏览器继续。并发同 URL 结果有歧义时也放弃。</p>
+<p><strong>Native Messaging</strong>：主机名 <code>com.tdm.downloader</code>，用 Chrome 的 4 字节本机字节序长度前缀 + UTF-8 JSON 分帧，单条消息上限 2 MiB。安装器为选中的 Edge/Chrome 在当前用户下注册 <code>NativeMessagingHosts</code>，清单的 <code>allowed_origins</code> 限定调用扩展；源码版用 <code>python native_host.py --install</code> 注册。宿主只处理 <code>{&quot;action&quot;:&quot;launch&quot;}</code> 与 <code>cloud_request</code>。<code>launch</code> 通过 Windows 互斥量 <code>Local\TdmDownloaderLaunch</code> 串行化，扫描 16788–16797 的 <code>/ping</code>；未运行时启动 <code>FetchDock.exe</code> 或源码 <code>pythonw.exe gui.py</code>，最多等待约 12 秒就绪。扩展选项可关闭自动启动。</p>
+<p><strong>网盘 API 中继</strong>：MAIN 世界的打包适配器提出请求，同源 ISOLATED 中转脚本（仅 LinkSwift 页面或百度 OAuth 页、仅顶层框架、校验来源与消息格式，并要求最近有受信任点击或扩展菜单授权）交给 background，再经 Native Messaging 发给 <code>cloud_request.py</code>。<code>allowed_url(page, url)</code> 要求来源页与目标均为 HTTP/HTTPS，目标无 userinfo、端口仅空/80/443，且二者同属 <code>cloud_policy.json</code> 的一组（百度、阿里、移动、电信、迅雷、光鸭、夸克、UC、123）。方法限 GET/POST/HEAD；请求体 ≤1 MiB，Cookie ≤300 条且只取适用于目标域名者，响应按 32 KiB 分块流式返回、总量 ≤8 MiB。每次重定向复查目标域名组，跨主机跳转移除 Cookie 与 Authorization；返回页面前的响应头去掉 <code>Set-Cookie</code>/<code>Set-Cookie2</code>；后端 CookieJar 的变化只在该平台域名组内回写扩展。外观设置是唯一持久化项，会话令牌留在页面内存。</p>
+<h3>4.8 aria2 兼容 JSON-RPC</h3>
+<p><code>POST /jsonrpc</code> 由 <code>BrowserBridge</code> 路由到 <code>Aria2Service</code>，实现 <code>getVersion</code>、<code>getGlobalOption</code>、<code>getGlobalStat</code>、<code>addUri</code>、<code>tellActive</code>、<code>tellWaiting</code>、<code>tellStopped</code>、<code>tellStatus</code>、<code>pause</code>、<code>unpause</code>、<code>remove</code>、<code>changeOption</code>、<code>changeGlobalOption</code>、<code>purgeDownloadResult</code>、<code>system.multicall</code>、<code>system.listMethods</code>、<code>system.listNotifications</code>。<code>getVersion.version</code> 返回 FetchDock 版本，<code>enabledFeatures</code> 仅写 <code>[&quot;HTTPS&quot;]</code>；<code>changeOption</code> 等写入类方法直接返回 <code>OK</code> 但不改变桌面设置，本入口不是完整 aria2 实现（不含 BT、Metalink 等）。</p>
+<p>鉴权使用 aria2 的首参 <code>token:xxx</code> 约定。仅当 <code>rpc_secret</code> 非空时要求令牌；任务查询、操作及其他方法都需令牌，<code>system.multicall</code> 的每个子请求递归校验，<code>system.listMethods</code> / <code>listNotifications</code> 不校验；鉴权失败延迟约 0.3 秒。README 说明：在关闭 FetchDock 时向 <code>%APPDATA%\tdm_downloader\settings.json</code> 写入 <code>rpc_origin</code> 与 <code>rpc_secret</code> 再重启；有 <code>rpc_secret</code> 时 GUI 才把 <code>rpc_origin</code> 交给桥接。<code>rpc_origin</code> 必须是仅含协议、主机和可选端口的来源（无路径、无 userinfo），网页来源仅能使用 <code>/jsonrpc</code>，原生客户端和扩展仍可连其他路由。</p>
+<p><code>addUri</code> 只取第一个合法 HTTP(S) URI，支持 <code>header</code>、<code>user-agent</code>、<code>referer</code> 选项。<code>out</code>/<code>dir</code> 只允许作为默认下载目录下的相对子路径：拒绝 POSIX 根路径、UNC、盘符路径、<code>..</code> 段和空字节，主线程落盘前再次规范化并确认仍在基准目录内。GID 为 12 位十六进制，与桥接 ID 相同；<code>addUri</code> 先登记 <code>_PendingTask</code> 占位并返回，保证返回即可查（占位显示为 <code>waiting/queued</code>），主线程真正注册后替换；被拒绝则清理占位。状态映射为 aria2 的 active/waiting/paused/error/complete/removed，长度字段为字符串。</p>
+<h3>4.9 可选 TLS 后端与自动更新</h3>
+<p><strong>TLS 指纹后端</strong>默认关闭。<code>http_open()</code> 仅在 <code>tls_backend.enabled()</code> 时尝试 <code>open_request()</code>，只在 <code>TlsBackendUnavailable</code> 时回退 urllib；HTTP 非 2xx 仍以 <code>HTTPError</code> 抛出。<code>curl_cffi</code> 延迟导入，未安装时模块仍可导入。指纹支持 chrome、edge、safari、firefox，默认 chrome。发行包在用户勾选时把 <code>tls-backend.zip</code> 解压到 <code>%APPDATA%\tdm_downloader\tls-backend\&lt;zip SHA-256&gt;</code>，逐文件校验哈希后加入 <code>sys.path</code>；源码运行需先安装 <code>curl_cffi</code>。拦截页识别 <code>is_block_response</code> 对 403/429/503 检查前 64 KiB 正文特征或 Cloudflare/Incapsula 的 Server 头，429/503 直接算；探测命中时给出启用提示，普通 403 不一律判为反爬。开关保存为 <code>tls_impersonate</code>；它不保证绕过风控。</p>
+<p><strong>桌面更新</strong>（<code>updater.py</code>）：启动 15 秒后检查，之后每 6 小时一次，也可手动“检查更新”。更新源为 <code>shanhaiguanwu/FetchDock</code> 的 GitHub Releases（2.0.7 起；2.0.6 及更早仍指旧仓库，需手动覆盖安装切换）。只接受高于当前、非草稿/预发布、tag 为 <code>FetchDock-v*</code> 且有唯一 <code>setup.exe</code> 附件的版本；附件须为 <code>uploaded</code>，带 <code>sha256:</code> 摘要且 ≤2 GiB。优先匿名访问；遇 401/403/404 时尝试 DPAPI 加密令牌文件 <code>%LOCALAPPDATA%\FetchDock\github-token.dpapi</code> 或 <code>git credential fill</code>。重定向仅允许 HTTPS 的 GitHub API 与发布资源主机，离开 API 主机时移除 Authorization。安装包流式写入安装目录 <code>.updates</code>，核对大小与 SHA-256；等待下载队列空闲、保存任务并退出后，由 PowerShell 以 <code>/VERYSILENT</code> 等参数安装到原目录并重启。失败会写 <code>.updates/failed-version.txt</code> 并停止该版本自动重试，日志为 <code>.updates/install.log</code>，可手动重试。</p>
+<p><strong>配套扩展自动重载</strong>：<code>auto-update.js</code> 通过每分钟一次的 alarm 读取磁盘上的 <code>manifest.json</code>，当磁盘版本高于已加载版本，且桌面 <code>/ping</code> 返回的 <code>extension_version</code> 与磁盘版本相同、当前没有进行中的桥接/抓包请求时，调用 <code>chrome.runtime.reload()</code>。这适用于始终加载同一安装目录 <code>browser_ext</code> 的未打包扩展；从旧扩展升级时需手动重载一次，源码版替换文件后也要手动重新加载并刷新网页。</p>
+<h2 id="sec-5">5. 数据、配置与凭据存储</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>位置</th>
+<th>内容</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>%APPDATA%\tdm_downloader\settings.json</code></td>
+<td>下载目录、线程数、并行数、限速、代理、续链命令、浏览器增强、桥接端口、TLS 开关、镜像自动测速与最近结果、主题；可含 <code>rpc_origin</code> / <code>rpc_secret</code></td>
+<td>普通 JSON，未加密；<code>rpc_secret</code> 为本机 RPC 令牌，不应公开</td>
+</tr>
+<tr>
+<td><code>%APPDATA%\tdm_downloader\tasks.json</code></td>
+<td>未完成任务：URL、保存目录、类型、线程、限速、代理、文件名、总长、<code>extra_headers</code>、<code>source_url</code> 及待校验换址/回接信息</td>
+<td>先写 <code>.tmp</code> 再 <code>os.replace</code>；可能含带令牌的 URL 与 Cookie 等请求头</td>
+</tr>
+<tr>
+<td><code>%APPDATA%\tdm_downloader\history.sqlite3</code></td>
+<td>已完成记录：文件名、目录、完整路径、完成时间</td>
+<td>供历史窗口搜索、打开/定位</td>
+</tr>
+<tr>
+<td>保存目录下 <code>&lt;文件名&gt;.tdm.part</code>、<code>&lt;文件名&gt;.tdm.json</code></td>
+<td>下载中的数据文件和 format 3 断点元数据</td>
+<td>完成后清理元数据并重命名数据文件；元数据含原始 URL/入口，未加密</td>
+</tr>
+<tr>
+<td><code>%APPDATA%\tdm_downloader\tls-backend\&lt;zip SHA-256&gt;</code></td>
+<td>按需解压的 curl_cffi 组件缓存</td>
+<td>校验包内文件哈希后再加载</td>
+</tr>
+<tr>
+<td><code>%LOCALAPPDATA%\FetchDock\github-token.dpapi</code></td>
+<td>可选的 GitHub 更新令牌</td>
+<td>由 Windows DPAPI 按当前用户加密</td>
+</tr>
+<tr>
+<td><code>&lt;安装目录&gt;\.native-host\com.tdm.downloader.json</code>（源码版另有 <code>launch.cmd</code>）</td>
+<td>Native Messaging 清单、启动器路径、允许的扩展 ID</td>
+<td>同时在 HKCU 注册到 Edge/Chrome</td>
+</tr>
+<tr>
+<td><code>&lt;安装目录&gt;\.updates\</code></td>
+<td>更新缓存、<code>install.log</code>、失败版本标记</td>
+<td>安装器卸载时清理该目录及 <code>.native-host</code></td>
+</tr>
+<tr>
+<td>浏览器扩展存储与页面内存</td>
+<td>非敏感外观设置、选项（Cookie 预检、自动启动等）</td>
+<td>会话/API 令牌只放页面内存；Cookie 由浏览器保存，在中继时按需传递并回写</td>
+</tr>
+</tbody>
+</table></div>
+<p>日志写入前经 <code>redact_log</code> 遮蔽 URL 查询串及 Cookie、Authorization、token 等敏感值，实际下载请求仍使用原值；卸载后 <code>%APPDATA%\tdm_downloader</code> 与下载文件保留，分享恢复文件前应清理凭据。</p>
+<h2 id="sec-6">6. 构建、打包与发布</h2>
+<ul>
+<li><strong>准备</strong>：Windows x64、带 tkinter 的 Python 3.13；安装 <code>requirements.txt</code>、<code>release/requirements-build.txt</code>（PyInstaller 6.22.3）与构建时校验的 <code>release/requirements-tls-win-x64.txt</code>。把 <code>ffmpeg.exe</code>、<code>ffprobe.exe</code>、<code>yt-dlp.exe</code> 及许可证放到 <code>bin/</code>，安装 Inno Setup 7.1.1 x64。</li>
+<li><strong>PyInstaller</strong>：<code>release/build.ps1</code> 调用 <code>release/FetchDock.spec</code>，生成一个目录内共享依赖的两个程序：<code>FetchDock.exe</code>（无控制台 GUI，排除 curl_cffi）和 <code>FetchDockNative.exe</code>（控制台，供浏览器 stdio 原生消息使用）；<code>cloud_policy.json</code> 与图标/资源随包。</li>
+<li><strong>安装器</strong>：<code>release/FetchDock.iss</code> 以最低权限按当前用户安装，x64、最低 Windows 10，默认 <code>D:\Program Files\FetchDock</code>，向导可改目录。安装可选创建桌面快捷方式、为检测到的 Edge/Chrome 注册本机启动器并打开加载指引；卸载时只删除指向当前安装目录的本机宿主注册，并清理 <code>.native-host</code>、<code>.updates</code>。配置环境变量 <code>FETCHDOCK_SIGNING_THUMBPRINT</code> 时构建脚本签名并验证 <code>FetchDock.exe</code>，否则不签名。</li>
+<li><strong>产物与版本</strong>：<code>.publish/artifacts/</code> 下产出 <code>windows-x64-setup.exe</code>、<code>windows-x64-portable.zip</code>、<code>browser-extension.zip</code>、<code>source.zip</code> 与 <code>SHA256SUMS.txt</code>。版本同时写在 <code>fetchdock/app_version.py</code>、<code>package.json</code>、<code>package-lock.json</code>、<code>browser_ext/manifest.json</code>，构建脚本校验一致性。<code>release/test_package.py</code> 用隔离用户设置、本机服务和临时宿主注册验证打包结果；正式安装/卸载注册应在独立账户或虚拟机验收。</li>
+<li><strong>发布</strong>：<code>release/publish.py</code> 从环境令牌或 Git 凭据助手取 GitHub 凭据，先创建草稿，上传后逐一核对附件大小与 SHA-256，再把桌面正式版设为 Latest；已有正式版本受保护。纯浏览器版用 <code>release/build-browser-only.ps1</code> 单独构建，只复制必要前端文件并改写清单（去掉 nativeMessaging、cookies、可选权限和选项页，改为 HTTP/HTTPS 主机权限、<code>downloads</code> 与单内容脚本），再由 <code>publish.py --browser-only</code> 发到 <code>FetchDock-browser-v*</code> 标签并把 ZIP 的 SHA-256 写入发行说明。</li>
+</ul>
+<p>注意：当前 <code>browser_ext/manifest.json</code> 为配套扩展 2.0.14，<code>build-browser-only.ps1</code> 直接读取该版本；原样重建会得到 2.0.14 标签而非 2.0.11，详见第 9 节。</p>
+<h2 id="sec-7">7. 测试与验证范围</h2>
+<p>当前可复跑的入口（仓库根目录）：</p>
+<pre><code class="language-powershell">python -m unittest discover -v
+npm ci; npm test
+python tools/build_cloud.py --check
+python -m tests.smoke_test
+python -m tests.segment_test
+node tests/format_test.cjs        # 需自备媒体工具与测试依赖，使用隔离设置和本机服务
+python release/test_package.py .publish/dist/FetchDock &lt;媒体样本目录&gt;
+</code></pre>
+<p><code>npm test</code> 运行 <code>browser_ext/tests/*.test.js</code>，涵盖 DOM 固件、后台、资源页、任务面板、自动重载、网盘适配与桥接客户端；Python 测试覆盖传输校验/脱敏、云请求、媒体、更新、文件名、断点布局与迁移、桥接控制、aria2 RPC、TLS、代理绕过、镜像测速/换源/界面、批量导入、诊断、历史和真实 GUI 启动（后者需 <code>TDM_TEST_NATIVE_LAUNCH=1</code>，已有下载器时跳过）。<code>tests/format_test.cjs</code> 生成有效媒体，驱动真实扩展传输代码与隔离 GUI，结果在 <code>.hallmark/formats-*/results.json</code>。</p>
+<p>下表均为<strong>历史基线</strong>，各自口径不同，不能相加成“当前总量”：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>证据</th>
+<th>对应版本/日期</th>
+<th>结果与口径</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>docs/IMPLEMENTATION.md</code></td>
+<td>2.0.4 → 2.0.5 改造记录</td>
+<td>合计 244 项：单元 149、分片 7、冒烟 19、jsdom 60、构建检查 1、手工 8；另记有代理环境修复后的回归。属 2.0.5 基线</td>
+</tr>
+<tr>
+<td><code>docs/VERIFICATION.md</code></td>
+<td>已发布版本表最新列到桌面 2.0.7、纯浏览器 2.0.5</td>
+<td>2.0.7：159 项 Python 回归通过（默认跳过 1 项需手动启用的源码 GUI 启动测试）、72 项扩展测试通过；安装包隔离验证原生消息、HTTP/HLS/AES-128 HLS/DASH 与随包工具；自动更新匿名下载 110,030,728 字节安装包并核对 SHA-256。纯浏览器 2.0.5 在隔离 Edge 158 配置中右键下载 1 个文件并批量下载 2 个资源</td>
+</tr>
+<tr>
+<td><code>docs/FORMAT_VERIFICATION.md</code></td>
+<td>2026-10-30；与 2.0.1 发行说明复述的矩阵一致，2.0.0/2.0.1 时期历史记录</td>
+<td>83 种格式完成页面识别与实际下载；扩展后台 87 项任务拆为 50+37，加独立 yt-dlp 共 88/88 检查通过；扩展逻辑/DOM 42/42、Python 协议/分片/媒体 21/21、冒烟 17/17。形式为样本下载与有效媒体探测，非 2.0.14 全量</td>
+</tr>
+<tr>
+<td><code>docs/adr/0004-mirror-failover.md</code></td>
+<td>2.0.10 基线与镜像测速改动对比（功能进入 2.0.11）</td>
+<td>unittest 184 → 278（新增 94），npm 78、分片 9、冒烟 19；另有 2026-12-07 实网测速数据。不是 2.0.14 汇总</td>
+</tr>
+<tr>
+<td><code>docs/TEST_CASES.md</code></td>
+<td>2.0.5 历史测试案例</td>
+<td>供追溯设计，不作为当前全量测试数量或覆盖清单</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>当前 2.0.14 的验证证据缺口</strong>：<code>docs/VERIFICATION.md</code> 的已发布版本表未更新到 2.0.14；2.0.14 README 与发行说明只描述功能，仓库另有 <code>tests/test_batch_import.py</code>、<code>tests/test_diagnostics.py</code> 等新增测试文件，但文档没有给出当前总通过数。本文整理时没有重新运行测试，因此不列 2.0.14 的“通过 N 项”汇总数字。</p>
+<p><strong>验证边界</strong>：网盘测试加载正式扩展代码与模拟页面，验证九平台选中读取和模拟百度 API 取链、推送，不访问真实账号。普通 HTTP 文件按字节或 SHA-256 核对，但格式矩阵不验证阅读器、解压软件或模型运行时能打开样本；HLS/DASH/yt-dlp 使用有效媒体或本机样本，不穷尽清单变体、DRM 或全部站点。真实账号、验证码、风控、网站改版、超大文件与磁盘不足不在全覆盖范围；真实 GUI 冷启动、打包安装/卸载与原生注册需按环境单独验证。</p>
+<h2 id="sec-8">8. 安全边界与已知限制</h2>
+<ul>
+<li><strong>本机信任边界</strong>：桥接只绑回环地址，防的是网页跨源调用和局域网暴露；回环 HTTP 没有进程级鉴权。<code>/jsonrpc</code> 的 <code>token:</code> 仅在配置 <code>rpc_secret</code> 时保护 RPC 方法，不能阻止本机进程调用 <code>/add</code> 或读取脱敏 <code>/tasks</code>；不要把端口或配置外发。</li>
+<li><strong>原生宿主不是通用命令执行器</strong>：<code>native_host.py</code> 只接受 <code>launch</code> 与 <code>cloud_request</code>；云请求受页面/目标同域名组、端口、方法、大小与重定向复查限制。它仍会使用浏览器当前会话来请求网盘 API，属于高权限通道。</li>
+<li><strong>本机文件不是保密存储</strong>：<code>tasks.json</code>、<code>.tdm.json</code> 与扩展外发的请求头可包含签名 URL、Cookie 等。日志脱敏不改变恢复文件；分享诊断或任务文件前需清理。扩展页面内存保存的会话令牌与 DPAPI 加密的更新令牌是两处例外，不含在普通设置里。</li>
+<li><strong>功能边界</strong>：HLS/DASH 仅覆盖已支持的播放列表形态与 AES-128 HLS，不支持 DRM；DASH 仅 SegmentTemplate/BaseURL 形态；yt-dlp 站点随上游与站点变化；镜像映射只有少量公开主机，换源从头下载且不保证镜像最新；网盘适配依赖当前页面结构、账号权限、分享授权和风控，模拟测试不等于长期可用承诺。</li>
+<li><strong>发行与合规</strong>：桌面安装目标为 Windows 10+ x64；应用为 AGPL-3.0-or-later，网盘适配包含 LinkSwift 衍生代码，第三方 MIT、FFmpeg/yt-dlp 许可各自独立。发行说明未声明当前包已签名；未配置证书时构建不签名，应以发行页的 SHA-256 清单核验。</li>
+</ul>
+<h2 id="sec-9">9. 实现与历史资料的差异说明</h2>
+<ol>
+<li><strong>验证文档滞后于版本</strong>：已发布版本表最新为 2.0.7（桌面）/2.0.5（纯浏览器），<code>TEST_CASES.md</code> 标明 2.0.5；没有 2.0.14 的汇总测试数字。<code>FORMAT_VERIFICATION.md</code> 是 2026-10-30 的早期记录，而非当前验收总量。</li>
+<li><strong>ADR-0002 与当前续传代码不一致</strong>：ADR 写“弱 ETag 按强 ETag 处理并记录 <code>weak_etag</code>，无 ETag 时标记 <code>identity: length-only</code>”；2.0.14 的 <code>downloader.py</code> 只以强 ETag 比较差异，弱 ETag 被跳过，元数据字段中也没有 <code>identity</code> 或 <code>weak_etag</code>。以 README 与代码为现行行为。</li>
+<li><strong>ADR-0003 的权限描述过时</strong>：文中展示 <code>moz-extension://</code>、<code>safari-web-extension://</code> 白名单并称“不自动启动下载器”；当前 <code>browser_bridge.py</code> 只接受 <code>chrome-extension://</code> Origin 与配置的 <code>rpc_origin</code>，扩展的 Native Messaging <code>launch</code> 与自动启动选项已经存在。以第 4.7 节为准。</li>
+<li><strong>术语表/实现记录的“双扩展名风险提示”未在当前代码找到</strong>：<code>docs/GLOSSARY.md</code> 称 <code>report.pdf.exe</code> 识别后界面提示风险；实际 <code>DOUBLE_EXT_RE</code> 只匹配 <code>.tar.gz</code> 等压缩复合后缀，未找到相应界面风险提示。现行文件名逻辑只能保证清洗、限长和重名处理。</li>
+<li><strong>镜像资料清单广于实际映射</strong>：<code>docs/MIRROR_SOURCES.md</code> 还列出 <code>ghfast.top</code>、<code>registry.npmmirror.com</code> 等实测入口；<code>mirror_source.MIRROR_MAP</code> 当前只启用 <code>hf-mirror.com</code> 与 <code>gh-proxy.com</code> 对应的三条主机映射，其他条目属于调研记录。</li>
+<li><strong>纯浏览器版本号无法由当前目录直接重建</strong>：README 与 2.0.11 发行说明称纯浏览器最新为 2.0.11，但当前仓库的 <code>browser_ext/manifest.json</code> 为 2.0.14，<code>build-browser-only.ps1</code> 读取同一版本；未找到为 2.0.11 单独固定版本的构建配置。复现 2.0.11 需对应 tag 的源码。</li>
+</ol>
+<h2 id="sec-10">参考源文件（相对 FetchDock 仓库）</h2>
+<ul>
+<li><code>README.md</code></li>
+<li><code>fetchdock/app_version.py</code>、<code>package.json</code>、<code>requirements.txt</code></li>
+<li><code>fetchdock/downloader.py</code></li>
+<li><code>fetchdock/gui.py</code></li>
+<li><code>fetchdock/browser_bridge.py</code></li>
+<li><code>fetchdock/aria2_rpc.py</code></li>
+<li><code>fetchdock/native_host.py</code>、<code>fetchdock/cloud_request.py</code>、<code>fetchdock/cloud_policy.json</code></li>
+<li><code>fetchdock/mirror_source.py</code></li>
+<li><code>fetchdock/tls_backend.py</code></li>
+<li><code>fetchdock/updater.py</code></li>
+<li><code>fetchdock/hls_downloader.py</code>、<code>fetchdock/dash_downloader.py</code>、<code>fetchdock/video_downloader.py</code></li>
+<li><code>fetchdock/batch_import.py</code>、<code>fetchdock/download_history.py</code>、<code>fetchdock/diagnostics.py</code>、<code>fetchdock/transfer.py</code></li>
+<li><code>browser_ext/manifest.json</code>、<code>browser_ext/background.js</code>、<code>browser_ext/cloud-background.js</code>、<code>browser_ext/cloud-content.js</code>、<code>browser_ext/tdm-client.js</code>、<code>browser_ext/auto-update.js</code>、<code>browser_ext/resources.js</code></li>
+<li><code>browser_ext/安装说明.md</code></li>
+<li><code>docs/IMPLEMENTATION.md</code>、<code>docs/VERIFICATION.md</code>、<code>docs/FORMAT_VERIFICATION.md</code>、<code>docs/TEST_CASES.md</code></li>
+<li><code>docs/adr/0001-zero-dependency.md</code>、<code>docs/adr/0002-resume-identity.md</code>、<code>docs/adr/0003-loopback-bridge.md</code>、<code>docs/adr/0004-mirror-failover.md</code></li>
+<li><code>docs/GLOSSARY.md</code>、<code>docs/MIRROR_SOURCES.md</code>、<code>docs/ATTRIBUTION.md</code></li>
+<li><code>release/BUILD.md</code>、<code>release/INSTALL.md</code>、<code>release/FetchDock.iss</code>、<code>release/FetchDock.spec</code>、<code>release/build.ps1</code>、<code>release/build-browser-only.ps1</code>、<code>release/publish.py</code>、<code>release/test_package.py</code>、<code>release/THIRD_PARTY.md</code></li>
+<li><code>release/RELEASE-2.0.11.md</code>、<code>release/RELEASE-2.0.11-browser.md</code>、<code>release/RELEASE-2.0.13.md</code>、<code>release/RELEASE-2.0.14.md</code></li>
+<li><code>run.bat</code></li>
+</ul>
+<div class="doc-footline"><span>资料截至 2026-12-22；实现细节以官方源码为准。</span><a href="../projects/fetchdock.html">← 返回 FetchDock 项目介绍</a></div></article></div></main>
+<footer class="site-foot"><div class="wrap"><span>shanhaiguanwu · 技术文档</span><nav aria-label="站点链接"><a href="../">首页与下载</a><a href="../projects/">项目介绍</a><a href="../docs/">文档中心</a><a href="../tech/">技术文档</a><a href="https://github.com/shanhaiguanwu">GitHub</a></nav></div></footer>
+</body>
+</html>

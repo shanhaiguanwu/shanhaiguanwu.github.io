@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="清影 完整技术文档：架构、模块职责、关键流程、数据与安全边界、构建、测试和发布。">
+  <title>清影 技术文档 · shanhaiguanwu</title>
+  <link rel="stylesheet" href="../assets/article.css">
+  <script src="../assets/article.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到正文</a>
+  <header class="site-head"><div class="wrap"><a class="brand" href="../">shanhaiguanwu</a><nav class="site-nav" aria-label="网站导航"><a href="../projects/">项目介绍</a><a href="../docs/">文档中心</a><a href="../tech/" aria-current="page">技术文档</a><a href="https://github.com/shanhaiguanwu">GitHub <span class="ext" aria-hidden="true">↗</span></a></nav></div></header>
+<nav class="crumbs wrap" aria-label="面包屑"><a href="../">首页</a><span aria-hidden="true">/</span><a href="./">技术文档</a><span aria-hidden="true">/</span><span aria-current="page">清影 技术文档</span></nav>
+<main id="main" class="wrap"><header class="doc-hero"><p class="eyebrow">Technical document · 02</p><h1 class="display-title">清影 技术文档</h1><p class="display-lead">从 Flutter 双端界面到片源解析、播放恢复状态机、Android 下载缓存和 Windows 安装更新：一份面向开发者的实现地图。</p><div class="doc-meta"><span>Android 1.1.0.37</span><span>Windows 1.1.0.32</span><span>资料整理 2026-12-22</span></div></header><div class="doc-layout"><aside class="doc-sidebar" aria-label="文档导航"><nav class="doc-toc" aria-label="本页目录"><div class="doc-toc__title">本页目录</div><ol><li><a href="#sec-1">1. 版本基线、环境与范围</a></li><li><a href="#sec-2">2. 技术栈与目录分层</a></li><li><a href="#sec-3">3. 架构总览</a></li><li><a href="#sec-4">4. 片源解析、检索与混合目录</a></li><li><a href="#sec-5">5. 播放主链路与线路选择</a></li><li><a href="#sec-6">6. 播放恢复中心</a></li><li><a href="#sec-7">7. 媒体检查与广告过滤</a></li><li><a href="#sec-8">8. 持久化、缓存与配置</a></li><li><a href="#sec-9">9. 应用内更新与签名校验</a></li><li><a href="#sec-10">10. 构建、测试与验收证据</a></li><li><a href="#sec-11">11. 安全边界、已知限制与验收口径</a></li><li><a href="#sec-12">参考源文件</a></li></ol></nav><div class="doc-aside-links" aria-label="相关页面与资料"><a href="../projects/qingying.html">项目详细介绍</a><a href="../docs/qingying.html">使用文档</a><a href="https://github.com/shanhaiguanwu/qingying">GitHub 源码 ↗</a><a href="https://github.com/shanhaiguanwu/qingying#readme">官方 README ↗</a><a href="https://github.com/shanhaiguanwu/qingying/blob/main/docs/VALIDATION.md">验证记录 ↗</a><a href="https://github.com/shanhaiguanwu/qingying/blob/main/verification/RELEASE-37-32.md">37 / 32 发布记录 ↗</a><a href="https://github.com/shanhaiguanwu/qingying/blob/main/docs/PLAYBACK_RECOVERY_CENTER_ACCEPTANCE.md">播放恢复中心验收 ↗</a></div></aside><article class="prose doc-body"><aside class="note"><strong>文档基线</strong>　本文依据 <a href="https://github.com/shanhaiguanwu/qingying">清影官方仓库</a>的公开源码、README、验证记录与发布文档整理，版本基线为 Android 1.1.0.37 与 Windows 1.1.0.32。文中不包含签名密钥、会话或片源认证值。</aside><h2 id="sec-1">1. 版本基线、环境与范围</h2>
+<p>清影是 Flutter 桌面/移动双端应用。两端共享 Dart 业务逻辑，但版本号、构建号、打包产物、安装方式和原生桥接各自独立。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>平台</th>
+<th>版本来源</th>
+<th>当前值</th>
+<th>发布交付物</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Android</td>
+<td><code>android/version.properties</code>；<code>lib/app_version.dart</code> 中保存回退常量，测试防漂移</td>
+<td>versionName <code>1.1.0</code>，versionCode <code>37</code>，对外写作 <code>1.1.0.37</code></td>
+<td>单一 universal APK，包含 arm64-v8a、armeabi-v7a、x86_64；minSdk 24，targetSdk 36</td>
+</tr>
+<tr>
+<td>Windows</td>
+<td><code>pubspec.yaml</code> 的 <code>version</code>；构建时同时传入 Flutter 与安装器</td>
+<td><code>1.1.0+32</code>，对外写作 <code>1.1.0.32</code></td>
+<td>Windows 10/11 x64 Inno Setup 安装程序，ProductVersion <code>1.1.0+32</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>开发环境以 README 为准：Flutter 3.47.7、Dart 3.13.5、JDK 21；Windows 构建需要 Visual Studio 2022 C++ 桌面工具、Inno Setup 6 和 PowerShell 7。Android 应用包名为 <code>app.qingying.qingying</code>。Windows 安装包未做 Authenticode 代码签名，Android 正式包使用固定的正式证书。发布记录把两个平台 tag 指向同一发布提交 <code>72d31ff</code>；文中的测试数字与安装升级结果来自发布验收记录，并非本次文档整理时重新执行。</p>
+<h2 id="sec-2">2. 技术栈与目录分层</h2>
+<p>主要依赖包括 <code>media_kit</code>、<code>media_kit_video</code>、<code>media_kit_libs_video</code>（播放与渲染）、<code>dio</code>（HTTP）、<code>sqflite</code>/<code>sqflite_common_ffi</code>（移动/桌面 SQLite）、<code>shared_preferences</code>（键值设置）、<code>path_provider</code>、<code>path</code>、<code>xml</code>（DLNA SOAP/XML）、<code>crypto</code>、<code>encrypt</code>、<code>pointycastle</code>（摘要与 AES）。Windows 依赖通过 <code>dependency_overrides</code> 指向仓库内的 <code>windows_dependencies/media_kit_libs_windows_video</code>。</p>
+<p>目录分层不是严格的多包架构，而是在单 Flutter 工程内按职责分目录：</p>
+<pre><code class="language-text">lib/
+  main.dart, app_state.dart, app_updater.dart, app_version.dart
+  domain/       models.dart, social.dart
+  data/         catalog.dart, direct_catalog.dart, hybrid_catalog.dart,
+                original_catalog.dart, original_protocol.dart, original_update.dart,
+                source_recovery.dart, playback_recovery_memory.dart,
+                media_probe.dart, hls_ads.dart, ad_source_rules.dart,
+                library_store.dart, watch_frames.dart, watch_frame_backfill.dart,
+                social_api.dart, source_config_transfer.dart,
+                release_update.dart, update_downloader.dart
+  platform/     native_bridge.dart, playback_health.dart, playback_recovery.dart,
+                dlna.dart, desktop_downloads.dart, video_output.dart
+  ui/           shell.dart, movie_page.dart, playback_panels.dart,
+                playback_recovery_panel.dart, player_controls.dart,
+                update_dialog.dart, account_page.dart, comments_page.dart 等
+android/app/src/main/kotlin/app/qingying/qingying/
+                MainActivity.kt, DownloadService.kt, SessionVault.kt
+windows/runner/ desktop_bridge.cpp 及 Flutter 宿主
+windows/release/build.ps1, Qingying.iss, THIRD-PARTY-NOTICES.txt, licenses/
+test/, integration_test/, docs/, verification/
+</code></pre>
+<p><code>main.dart</code> 的 Bootstrap 依次初始化 MediaKit、读取已安装版本、打开 SharedPreferences 与数据库、恢复会话，再等待 <code>AppUpdater.initialize()</code> 后异步调用一次启动检查。<code>AppState</code> 聚合 provider、片源配置、会话、播放器偏好和更新器，并通过 <code>AppScope</code> 下发。<code>LibraryStore</code> 负责 SQLite 片库；<code>MoviePage</code> 自己持有一个 <code>Player</code>、<code>VideoController</code>、<code>PlaybackHealth</code> 和 <code>PlaybackRecoveryController</code>。因此页面级播放与恢复状态不会放进全局 <code>AppState</code>，片库和设置则是应用级状态。</p>
+<h2 id="sec-3">3. 架构总览</h2>
+<pre><code class="language-text">Flutter UI（HomeShell / MoviePage / PlayerControls / RecoveryPanel）
+        │ 用户操作、页面状态
+        ▼
+AppState ── CatalogProvider（HybridCatalog / DirectCatalog / OriginalProvider /
+        │                   MacCmsProvider）
+        │        └─ MediaProbe → CleanPlaylist / PlaylistServer
+        ├─ LibraryStore ── SQLite（favorites / history / ad_markers）
+        ├─ SharedPreferences（设置、片源、恢复记忆、更新状态、广告来源标记）
+        ├─ PlaybackRecoveryMemory（优先/最近线路、健康冷却）
+        └─ AppUpdater（ReleaseFeedClient → UpdateDownloader → 系统安装器）
+Platform 边界
+  NativeBridge ── Android：MainActivity（版本、签名、会话、PiP、下载、安装）
+                  DownloadService / SessionVault
+               └─ Windows：DesktopBridge（会话、文件选择、全屏、小窗、安装）
+                  DesktopDownloads（应用内缓存）
+</code></pre>
+<p>分层的关键边界是：片源适配层只提供统一目录接口；播放页不直接理解不同片源的协议；更新器不把下载成功等同于可以安装；原生侧只接受经过目录约束的安装包路径。</p>
+<h2 id="sec-4">4. 片源解析、检索与混合目录</h2>
+<p><code>CatalogProvider</code> 定义了 <code>categories()</code>、<code>browse()</code>、<code>detail()</code>、<code>refreshForRecovery()</code> 和 <code>resolveEpisode()</code>。<code>MacCmsProvider</code> 适配 MacCMS 风格 JSON：校验 HTTP(S) 地址与返回码，将 <code>vod_play_from</code>/<code>vod_play_url</code> 拆成播放线路与剧集，过滤 <code>covip</code> 线和空剧集，并从详情字段构造 <code>Film</code>/<code>PlayLine</code>。<code>direct_catalog.dart</code> 在其上实现多资源站目录：查询并发发往已启用的站点，每个站点可同时尝试多个主机，先成功的提供结果；返回的线路写入 <code>code</code>、<code>siteId</code> 元数据，以便后续回到原站补详情。目录层过滤直播、推广类条目和不符合 <code>m3u8</code>/<code>mp4</code> 形态的播放地址；站点的失败按 5、10、20、40 秒逐级退避。普通采集总 deadline 为 12 秒，恢复刷新可用 14 秒；部分站点返回可用结果后经过约 1.2–1.5 秒的 grace，目标已新鲜的场景为 350 毫秒。</p>
+<p>多个站点结果以 <code>directId</code>（片名归一化加年份）等标识合并；合并或补线前还要通过 <code>sameRecoveryFilm</code> 的保守校验，避免同名不同年、不同季被拼在一起。无法确认同片时使用“站点 code + 原 ID”另存，而不是硬合并。<code>detail()</code> 优先补全同一站点已知记录的详情；找不到或身份不匹配时退回按片名搜索，最后把有效线路按站点 code 去重合并。</p>
+<p>当构建时具备默认混合片源配置且“大师兄优先”开启时，<code>AppState</code> 创建 <code>HybridCatalog</code>。它继承 <code>DirectCatalog</code>，同时组合 <code>OriginalProvider</code>：分类、浏览先尝试主片源，再以直连结果补足；首页结果可先 <code>onPreview</code> 快速回显，其他站点则继续收集。视频详情的 <code>open()</code> 并行启动主片源详情和直连多站补充，主片源先可播时先返回，后续线路再以 <code>supplement()</code> 追加，因此正在播放的选集下标不会被后来到达的线路改变。所有可播线路都带有来源标识，补线仍要过同片校验。<code>OriginalProvider</code> 负责既有原片源协议适配与可选登录能力，本文不记录其中的认证参数或配置值。</p>
+<p><code>HybridCatalog</code> 还有一层只在内存中的解析结果缓存：按影片、线路元数据、剧集与广告过滤开关组成键，成功结果最多保留 12 项并 45 秒过期；同一键存在时复用正在进行的 future；失败键冷却 5 秒，最多保留 12 项。它绝不把解析后的媒体地址写进历史或磁盘。默认配置通过正式构建注入；若缺少构建参数，<code>hasPrimaryConfig</code> 为假，应用只保留多源直连，也就没有“大师兄优先”开关。</p>
+<h2 id="sec-5">5. 播放主链路与线路选择</h2>
+<p>播放器由 <code>media_kit</code> 驱动。<code>MoviePage</code> 在打开页面时创建 <code>Player</code>（缓冲区 64 MiB），再按平台能力构造 <code>VideoController</code>：模拟器使用 <code>mediacodec_embed</code>/<code>mediacodec</code> 以避免部分镜像的 GL 上下文问题，其余保持默认输出。<code>PlaybackPresentation</code> 是普通页与全屏路由共用的状态对象，持有倍速、画面比例和触控锁定并通知界面；这是两处视图保持同步的主要原因。</p>
+<p>线路并不是简单的线性数组。<code>playbackSources()</code> 先保留当前线路，再把其他线路中能唯一映射到当前集的候选追加进来；<code>recoveryEpisode()</code> 按剧集名归一化（数字集、第 N 集、EP 等）匹配，只有“正片/HD/高清”等泛化单集标签才允许单集对单集。<code>playbackSources()</code> 还会按 URL、请求头和线路站点的身份去掉明显重复项，并保留原下标供播放和历史使用。<code>episodeChoices()</code> 可以从其他线路补入当前线路缺失的编号集，但只在所有编号可唯一解释时开启跨线路选集。</p>
+<p>一次正常打开大致为：<code>resolveEpisode()</code> 解析媒体 → <code>MediaProbe.prepare()</code> 做可用性检查与可选的广告清单处理 → 如果得到重写后的 HLS 清单，就启动本机临时 <code>PlaylistServer</code> → <code>player.open()</code> 传入播放地址、请求头和起始位置 → 应用倍速并开始播放。若中途失败，切换线路但播放器尚未接管时，页面回退到旧线路、旧媒体与旧进度；没有旧画面可保留时才把错误交给恢复流程。主动切线路、选集或下一集的路径也会携带当前进度，避免“换线即从头播”。</p>
+<p>续播不依赖线路数组下标。历史记录里保存的线路按 <code>metadata.code</code>（没有 code 时按名称）在新影片对象中定位；集数按名称映射回新线路，找不到就尝试其他线路，再找不到则提示手动选集。若用户为这部片设置过优先线路且集数能够映射，加载时优先采用该线路并保留要看的集数。首次观看且主片源与直连都可用时，<code>fastest()</code> 最多同时解析当前可选的 2 条候选，谁先返回就用谁的首集映射；它不把这次“抢先返回”当作速度统计。播放中每 10 秒以及切换、退出时保存进度；退出页面尝试截取最后一帧作为继续观看封面，截帧失败或黑帧不覆盖旧图。</p>
+<h2 id="sec-6">6. 播放恢复中心</h2>
+<h3>6.1 状态机与职责</h3>
+<p>恢复状态独立于页面布尔变量，由 <code>PlaybackRecoveryController</code> 管理；<code>SourceRecovery</code> 负责候选策略，<code>MoviePage</code> 负责把两者与真正的播放器连接。阶段枚举为：</p>
+<pre><code class="language-text">idle
+  → detecting → checkingCurrent → checkingAlternatives
+  → searchingSameFilm → validatingMedia → confirmingPlayback
+  → succeeded | failed | cancelled
+任意非终态 → cancelled；succeeded/failed/cancelled 隐藏或重新开始后回到 idle
+</code></pre>
+<p>图中是逻辑阶段集合，实际流程会按情况跳过或重复“检查/验证”；<code>begin()</code> 生成递增 <code>attemptId</code>，保存续播位置与原集名，活动任务存在时再 <code>begin()</code> 返回空。停止后尝试编号保留，旧的 <code>PlaybackRecoveryRun</code> 更新会被 <code>isCurrent(attemptId)</code> 丢弃。<code>RecoverySnapshot</code> 记录阶段、消息、已完成/总数、候选列表、所选线路与失败分类；<code>RecoveryFailureKind</code> 区分网络、解析、媒体检查、播放确认、缺集、无候选、超时、取消和未知。</p>
+<h3>6.2 触发与候选策略</h3>
+<p><code>PlaybackHealth</code> 监听播放位置、缓冲、错误与完成事件。持续缓冲在已开始播放时 6 秒、尚未起步时 10 秒才判为故障；错误日志不立即等同断播，还必须满足错误报告后至少 3 秒且播放位置至少 5 秒没有前进。位置一旦比错误时前进超过 500 毫秒，故障被清除；主动暂停、应用挂起、正常播完、拖动进度都会抑制误判。重复错误不会不断延长观察期。应用退到后台且不在小窗时会标记挂起，不因后台停滞启动恢复；只有存在可切换候选时，持续缓冲才触发按线路恢复。</p>
+<p><code>SourceRecovery.run()</code> 默认预算 90 秒、最多 12 个候选；每个网络/媒体/播放确认调用受剩余预算和 10 秒单请求超时约束，直连或混合 provider 在页面传入的上限是 16 秒。顺序是：先当前线路，再已记下的偏好线路（若有），再其余线路。从原片源发起的混合恢复中，线路还有次序：优先有 <code>siteId</code> 的直连线路，其次原片源其它线路。直播、<code>covip</code>、<code>dsxzb</code> 和页面不允许的候选被排除；非当前线路若仍处于健康冷却期也会跳过。</p>
+<p>线路内部先映射唯一集数，缺集会上报 <code>noMatchingEpisode</code>，但不计作已实际尝试；候选再按“线路标识 + 解析方式 + 当前集媒体地址”去重。候选要依次通过解析、媒体检查和页面提供的实际播放确认。全部已有线路失败后，才尝试刷新详情；刷新后只重试身份或地址已经变化的候选，已尝试过的相同 URL 不再重复请求。最后最多搜索 2 页，每页最多取 20 条，详情最多 4 个；先用片名、年份和 <code>sameRecoveryFilm</code> 过滤，再匹配集数。<code>sameRecoveryFilm</code> 不使用模糊片名：归一化片名必须相同，双方都有年份时年份必须相同；双方都提供导演或演员时，对应人员集合不得完全无交集；年份不足时还靠主创交集辅助确认，同来源稳定 ID 可作补充依据。它宁可漏掉候选，也不把错误影片当作恢复成功。</p>
+<p><code>MoviePage</code> 的 <code>tryPlay()</code> 把候选线路临时并入影片线路集，调用 <code>_open(..., saveCurrent: false, allowFallback: false)</code> 先验证媒体确实能打开，再进入“确认播放”最多 7 秒：条件同时包括播放器正在播放、已有正宽度的视频画面、时长大于零，并且位置比刚打开时前进超过 500 毫秒。失败会记录失败类别并继续下一个候选。成功后才写入观看历史、最近成功线路并允许设置本片优先线路；全失败时停止播放器、关闭临时清单服务，恢复原影片、原线路、原集数和原进度，并进入失败终态。</p>
+<h3>6.3 异步安全与记忆</h3>
+<p>页面把所有迟到结果统一挡在 <code>active()</code> 之后：恢复运行仍活动、页面仍挂载、UI 记录的 <code>attemptId</code> 仍是本次、<code>widget.app.provider</code> 仍是发起时的同一对象。取消、主动拖动、切换线路、切换集数、下一集、切换片源或页面释放都会取消当前任务并递增相关代次；失败后恢复原状态前还会用 <code>_playbackEpoch</code> 二次确认，避免前一次恢复的异步回滚覆盖之后的手动操作。普通播放页和全屏路由订阅同一控制器与面板，面板只渲染快照，不自行发起网络请求。</p>
+<p><code>PlaybackRecoveryMemory</code> 以 <code>(source, filmId)</code> 为影片键，以线路 <code>code + 名称</code> 为线路键，在 SharedPreferences 保存三类小数据：本片优先线路、最近成功线路、线路健康。某线路在 10 分钟窗口内累计失败不少于 2 次后进入 10 分钟冷却，成功一次即清除其失败记录；冷却只影响自动恢复对“非当前线路”的选择，当前线路仍先检查，用户仍可手动选线。缺集事件不计入线路失败。恢复面板展示阶段、检查计数、候选明细、成功线路/集数/续播位置和失败分类；复制诊断只包含这些结构化字段，不含原始异常文本或媒体 URL。成功摘要自动收起后保留“恢复详情”入口。</p>
+<p>需区分规划与落地：当前源码有 <code>RecoveryAttempt.elapsed</code> 字段，但 <code>MoviePage</code> 构造候选记录时没有填入耗时，面板也不展示成功耗时，因此不把“恢复耗时统计”列为已实现。验收中的 1377 毫秒是提示可见延迟记录，不是恢复总耗时。其余本版功能以验收文档第 16 节和发布记录为准，历史规划仅用于理解设计来源。</p>
+<h2 id="sec-7">7. 媒体检查与广告过滤</h2>
+<p><code>MediaProbe.check()</code> 不只相信解析接口，而是读取真实媒体的一小段：先用带 Range 的 GET 请求；MP4 最多读约 4 KiB，HLS 最多读 2 MiB，拒绝空响应与 HTML 页面；清单嵌套最多 3 层，点播清单必须含 <code>ENDLIST</code>。对于简单 HLS，它会取清洗后清单的首个与中间分片各探 2 KiB，两者都成功才通过，避免第一个分片只是台标或贴片。媒体处理会保留 HTTP 状态；403 且正文表明地区受限时抛出地区限制提示。测速则先检查媒体，再按实际读取的 512 KiB 样本和耗时计算大致吞吐，仅作为客户端参考。对普通播放路径，<code>MediaProbe.prepare()</code> 对 <code>.m3u8</code> 的检查失败会退回原地址，不因探针失败直接阻断播放；恢复候选则使用严格检查路径，不以退回原地址冒充验证通过。</p>
+<p>广告过滤只作用于简单、完整的普通 HLS 点播清单。<code>CleanPlaylist.filter()</code> 拒绝带 <code>EXT-X-KEY</code>、<code>MAP</code>、<code>BYTERANGE</code>、<code>STREAM-INF</code>、<code>MEDIA</code>、<code>START</code>、<code>PART</code>、<code>GAP</code>、<code>SKIP</code>、<code>I-FRAMES-ONLY</code>、<code>DEFINE</code>、<code>SESSION-KEY</code> 等标记的清单（<code>METHOD=NONE</code> 行会先排除），也拒绝不含 <code>ENDLIST</code>、片段时长异常、相对 URI 不是 HTTP(S) 等情况。它解析 Cue-Out/Cue-In、含 SCTE-35 或 Apple Interstitial 标记的 DATERANGE，以及不连续区间中的有限广告形态，结合路径关键词、时长、分片规律、是否返回正片目录、重复区块等保守特征决定删除；被删内容不超过总时长三分之一，也不超过 10 分钟，否则放弃清洗。清洗结果保留时间戳，提供从原清单位置到新位置的 <code>fromOriginal()</code> 映射，续播时只在保存时长的形态与清洗前总时长吻合时修正起点，避免把不同版本的记录硬套到新清单。</p>
+<p>改写后的清单不直接替换远端 URL，而是由 <code>PlaylistServer</code> 绑定 <code>127.0.0.1</code> 的随机端口与随机路径，用不可缓存响应提供给播放器；分片仍由播放器直接向原媒体源请求并携带原 headers，服务在换线、退出或页面释放时关闭。若本机回环监听失败，则回退为原远端清单播放。该设计避免把整段视频经应用转发，也降低改写清单的暴露窗口，但不能处理画面内嵌广告、加密清单和多清晰度主清单中的广告。清洗判定还会更新轻量的来源广告标记：手动标记优先于自动判定，“不确定”不自动落成“无广告”。</p>
+<h2 id="sec-8">8. 持久化、缓存与配置</h2>
+<p><strong>SQLite 片库。</strong> Windows 使用应用支持目录下的 <code>qingying.db</code>（FFI 工厂），Android 使用数据库目录。数据库版本为 4，含 <code>favorites</code>、<code>history</code>、<code>ad_markers</code> 三张表；收藏和历史以 <code>source::filmId</code> 为主键并按 source 过滤，记录中保存序列化后的影片与观看位置/时长。历史列表最多取最近 200 条。v1→v2 迁移旧片源身份并合并冲突行；v2→v3 为原片源条目创建直连来源的匹配记录，只拷贝集名，不复制旧播放地址、解析设置或 headers；v3→v4 新增广告标记表。后者曾因旧库在 v3 已有该表而重复建表失败，Windows 1.1.0.31 / Android 1.1.0.36 的修复改为 <code>CREATE TABLE IF NOT EXISTS</code>，保留数据并升到 v4。</p>
+<p><strong>本地图片与内存缓存。</strong> 退出播放页或后台补抓得到缩略帧，保存在应用目录并由 <code>WatchFrames</code> 管理；<code>watch_frame_backfill.dart</code> 只用观看历史里的视频记录串行补抓、同一进度去重、失败静默回退。删除、清空历史会同步移除帧。<code>HybridCatalog</code> 的媒体地址缓存、播放器缓冲和线路测速结果均属临时数据，不应视为持久化资源。</p>
+<p><strong>配置与偏好。</strong> SharedPreferences 保存界面与播放偏好、当前片源和站点开关、会话无关的恢复记忆、广告来源标记以及更新器状态。默认包括自动下一集开启、广告过滤开启、弹幕关闭、自动更新片源开启。片源配置支持导出/导入 JSON，内容含当前片源、停用站点、优先片源开关与自动更新片源开关；导出的自定义片源文本可能含请求头等敏感配置，不应公开分享。正式片源配置、签名材料、会话和构建产物不属于仓库。</p>
+<p><strong>会话。</strong> Android <code>SessionVault</code> 只保存经过认证的会话对象，不保存用户密码，使用 Android Keystore 中的 AES-GCM 密钥，密文与 IV 放在独立 SharedPreferences；读取或认证失败时清除。Windows 在 <code>desktop_bridge.cpp</code> 用 DPAPI <code>CryptProtectData</code> 保护同一类会话数据并原子替换本地文件。会话与密码不是一回事，片源登出或切源时也会清理或隔离。</p>
+<p><strong>离线缓存。</strong> 播放页的“缓存”先解析当前地址并准备媒体；开启广告过滤时，清洗后的清单文本会传给下载层，由下载层只抓取清洗后列出的分片。Android 由 Kotlin <code>DownloadService</code> 承担：前台 <code>dataSync</code> 服务、低打扰通知、单线程 executor、任务表存于 SharedPreferences，文件位于应用外部文件目录的 <code>downloads/&lt;任务 id&gt;/</code>。直链 MP4 用 <code>.part</code> 与 <code>Range</code> 续传，校验非 HTML 后改名为视频文件；HLS 选择声明码率最高的子清单，要求有 <code>ENDLIST</code>，拒绝字节范围与不支持的加密，读取 AES-128 密钥后按显式 IV 或媒体序号 IV 解密，再写本地分片和 <code>METHOD=NONE</code> 的本地索引；未加密的 <code>EXT-X-MAP</code> 初始化片段也会下载。Windows 的 <code>DesktopDownloads</code> 是 Dart 进程内实现，任务写 <code>tasks.json</code> 并原子替换，应用重启会把未完成任务改为暂停；直链任务重试时会重新下载，HLS 选择子清单中的最后一个变体，并明确拒绝独立音轨。两端都不支持无结束标记的直播清单、字节范围 HLS、SAMPLE-AES/DRM 或加密 fMP4；Android 的下载可不依赖应用界面继续运行，Windows 界面则明确写明下载期间需保持应用开启。</p>
+<p><strong>平台小窗与投屏。</strong> Android 小窗通过原生 <code>enterPictureInPictureMode</code> 进入 16:9 画中画（API 与设备支持时），系统回调改变播放器界面；Windows 的 <code>pip</code> 则是主窗口宿主把窗口设为置顶的小尺寸，并保留退出按钮，不是系统媒体画中画。DLNA 客户端在 Dart 侧发送 SSDP <code>M-SEARCH</code>，解析设备描述中的 <code>AVTransport</code> 服务，再通过 SOAP 执行设置 URI、播放、暂停、进度查询等控制；Android 通过 <code>WifiManager.MulticastLock</code> 提高组播接收成功率，Windows 直接开 UDP 套接字。投屏由电视自行访问传入的 HTTP 媒体地址，本地文件不支持直接投屏，客户端只负责发现与控制而不能保证电视的解码与网络兼容。</p>
+<h2 id="sec-9">9. 应用内更新与签名校验</h2>
+<p><strong>发现与选择。</strong> <code>AppUpdater</code> 为 Android/Windows 共用，平台只在 Release 标签格式、资产名与校验文件上分叉：Android 为 <code>qingying-vX.Y.Z-B</code> 与 APK 及其 <code>.sha256</code>；Windows 为 <code>qingying-windows-vX.Y.Z-B</code> 与安装程序、<code>SHA256SUMS.txt</code>。更新源固定为项目 GitHub Releases API，过滤草稿、预发布、标签不合法或缺少本平台资产的记录；先比构建号，再比版本名，不依赖接口返回顺序。启动恢复待安装记录后静默检查一次，手动检查在下载中或已有待安装包时复用当前提示，其余状态重新请求；一次检查失败不阻塞启动。元数据或资产地址都由已校验的固定仓库名、标签与资产名生成。界面正文会转成纯文本并限长。</p>
+<p><strong>通道与完整性。</strong> 默认走内置国内镜像，失败时回退 GitHub 官方直连；也可选官方直连或合规的自定义 http(s) 前缀，自定义地址不接受账号信息、查询参数和片段。Android 每个通道使用同通道的校验文件与安装包，镜像校验值绝不拿去验证官方包；Windows 安装程序可走镜像，但校验清单只从 GitHub 官方 HTTPS 直连取得。下载器先限制 256 MiB 上限（声明长度、实际累计、续传总长都检查），以 URL 与预期摘要绑定 <code>.part</code> 分片，严格接受 206 的起始/范围/长度，服务端忽略 Range 返回 200 时截断重写，416 或无效范围清理分片。校验还检查响应长度、APK 的 ZIP 头或 Windows 安装程序的 MZ 与 PE 签名，计算完整 SHA-256，并与 GitHub Release 返回的资产大小、digest 交叉核对（有值时）。只有通过后才改名为最终安装包、写入待安装记录并进入 ready；完整校验期间取消也不会交付半成品。普通网络中断保留有效前缀供下次显式重试，取消或确定性校验失败则清理。</p>
+<p><strong>恢复与安装。</strong> 待安装记录包含版本、平台、通道、摘要、文件路径与字节数。启动时校验路径位于平台更新缓存 <code>updates/</code>、文件名、长度等；Windows 再次计算 SHA-256 并核对保存值，Android 重新通过 <code>PackageManager</code> 核对签名、包名和构建号。Android 在检查更新前确认当前包使用唯一的正式签名，下载后和打开安装器前再次确认更新包；最终安装由系统校验签名并保留数据。<code>installUpdate</code> 经原生桥：Android 只允许规范化后直接位于 <code>cacheDir/updates/</code> 的 <code>.apk</code>，用 <code>FileProvider</code> 授予临时只读 URI，再拉起系统安装器；未授权“安装未知应用”时先跳转设置页。Windows 原生实现用弱规范化比较父目录是否等于 <code>%LOCALAPPDATA%/Qingying/update-cache/updates</code>，要求普通文件和 <code>.exe</code> 后缀，再用 <code>ShellExecuteExW(&quot;open&quot;)</code> 启动，结果必须解析为 <code>started</code> 或 <code>permissionRequired</code> 的强类型结果。Inno Setup 安装程序按当前用户安装，<code>CloseApplications=force</code> 关闭占用文件的旧进程，安装结束重新启动新版本；安装包与主程序目前未做代码签名，SHA-256 只能帮助确认文件与官方清单一致，不能证明发布者身份。</p>
+<p><strong>版本与签名事故。</strong> Android 1.1.0.31–1.1.0.33 的本地构建曾指向旧 keystore，导致已装 1.1.0.26–1.1.0.30 的设备无法覆盖；从 1.1.0.34 起恢复 2026-10-23 的固定正式证书，1.1.0.37 继续沿用。工程用证书摘要常量在更新前识别非正式安装包，构建后在发布前用 <code>apksigner</code>/<code>keytool</code> 核对证书与前一正式版本一致，不应自行生成替代密钥。为防 ABI 拆分改变 versionCode，Gradle 在检测到 <code>split-per-abi=true</code> 时直接拒绝构建，正式发布只允许 universal APK。版本维护须同步 <code>android/version.properties</code> 与 <code>lib/app_version.dart</code>，或 <code>pubspec.yaml</code> 与 Windows 默认常量；Android 运行时会以 <code>PackageManager</code> 返回的已安装版本覆盖编译期常量。</p>
+<h2 id="sec-10">10. 构建、测试与验收证据</h2>
+<p>常规初始化与检查：</p>
+<pre><code class="language-powershell">flutter pub get
+flutter analyze lib test integration_test
+flutter test
+flutter test --dart-define=PUBLIC_BUILD=true test/public_build_test.dart
+flutter test integration_test/windows_public_test.dart -d windows
+</code></pre>
+<p>Android 正式构建必须带本地混合片源配置并产出 universal APK：</p>
+<pre><code class="language-powershell">flutter build apk --release --dart-define-from-file=.local/original-defines.json
+</code></pre>
+<p>Windows 发布：</p>
+<pre><code class="language-powershell">pwsh -NoProfile -File .\windows\release\build.ps1
+</code></pre>
+<p><code>build.ps1</code> 读取 <code>pubspec.yaml</code> 的版本名和构建号，允许显式 <code>-BuildNumber</code>；校验 <code>.local/original-defines.json</code> 存在，带同一份构建参数执行 <code>flutter build windows --release --no-pub</code>，再按固定文件清单收集运行库、MediaKit/libmpv 许可、ANGLE/SwiftShader 许可和第三方说明，调用 Inno Setup 输出 <code>build/windows/installer/&lt;版本&gt;/</code> 下的安装程序、<code>SHA256SUMS.txt</code> 和 <code>THIRD-PARTY-NOTICES.txt</code>。真实原片源联网测试默认不跑；只有显式设置 <code>LIVE_ORIGINAL_TEST=true</code> 并提供本地配置才会进入在线矩阵。</p>
+<p>当前发布记录的证据与边界如下：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>范围</th>
+<th>结果</th>
+<th>证据边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>静态与单元/组件测试</td>
+<td>干净提交上 <code>flutter analyze lib test integration_test</code> 无 issue；<code>flutter test</code> 270 项通过、2 项跳过</td>
+<td>首次全量有 2 个 Windows 临时目录文件锁偶发失败，单项复跑及随后全量通过</td>
+</tr>
+<tr>
+<td>恢复专项</td>
+<td>Android 16/API 36 模拟器 14 项通过，覆盖验收第 10.1 节十类场景；提示可见 <code>visible_ms=1377</code></td>
+<td>后台为 Flutter 生命周期注入；退出/切集/切源有集成断言；非实体手机系统级录屏</td>
+</tr>
+<tr>
+<td>正式 Android 包</td>
+<td>universal 三 ABI；aapt2 确认包名、1.1.0/37、minSdk 24、targetSdk 36；V2 固定证书、16 KB 对齐和三个 ABI 内嵌配置校验通过；模拟器安装冷启动</td>
+<td>未在实体手机做 36→37 覆盖安装；真机 34 覆盖记录见早期更新记录</td>
+</tr>
+<tr>
+<td>正式 Windows 包</td>
+<td>ProductVersion <code>1.1.0+32</code>，安装程序与主程序未签名；本机从 1.1.0.31 静默覆盖升级退出 0，程序哈希与构建产物一致；启动正常，数据库 <code>user_version=4</code>、<code>integrity_check=ok</code></td>
+<td>未执行卸载（避免影响用户安装）；完整 Windows 调试集成测试提前结束，未取得全量通过</td>
+</tr>
+<tr>
+<td>发布资产</td>
+<td>双 tag 指向发布提交，GitHub API 回读五个资产的上传状态、大小与 sha256 digest 均与本地复算一致</td>
+<td>拉取式验收，未用重新下载大包代替摘要核对</td>
+</tr>
+</tbody>
+</table></div>
+<p>账号互动方面，<code>integration_test/social_test.dart</code> 与 <code>account_edges_test.dart</code> 在本轮本地虚拟账号服务中分别停在登录/注册文本断言，未定位根因，未计为通过。DLNA 的 SSDP 发现与 SOAP 自动化通过，但不等同于实体电视；Android 真机、实体电视和长时间性能录制均未完成。因此发布记录给出恢复中心专项通过、整体发布验收“有条件通过”。</p>
+<h2 id="sec-11">11. 安全边界、已知限制与验收口径</h2>
+<ul>
+<li>项目不含广告或行为统计 SDK，本地片库默认不依赖账号。在线检索会把搜索词、片名和详情请求发往启用站点；导出的自定义片源配置可能含请求头等敏感信息，应妥善保管。</li>
+<li>签名密钥、片源认证参数和会话应与源码分离，公开仓库不含这些值；安装包中的 Android 证书摘要只是公开校验常量，不是私钥。</li>
+<li>恢复中心只覆盖点播，不扩展直播、本地视频或 DRM/受限媒体；依赖真实播放推进确认，线路偏好与健康只是局部启发式，不是全网排名。</li>
+<li>广告过滤、片源质量与可用性受上游影响；加密/多清晰度/画面内嵌广告，以及部分 HLS 缓存格式均非支持范围，不能宣传成全量去广告或全格式离线。</li>
+<li>Windows 安装包未代码签名，镜像可能泄露请求或返回错误内容；官方摘要与文件形态检查可降低风险，但不能代替发布者签名或用户的系统安装确认。</li>
+<li>历史规划中的成功卡片耗时未在当前实现中填入和展示，故不计为已实现。验收摘要称“成功提示 1377ms”，发布记录原始标记却是 <code>ACCEPT_PROMPT visible_ms</code>；只能确认为提示可见延迟，不能推出恢复总耗时或停留时长（代码中摘要另有 4 秒后收起的定时器）。</li>
+<li>签名事故记录把 1.1.0.21 及更早与 31–33 同列为旧证书，README 只提醒 31–33；该事故记录未列出 22–25 的归组。更早设备应逐版核对发布说明与签名，不能把三版本提醒外推为所有历史版本都可直接覆盖。</li>
+<li>README 侧重 Android 后台缓存和系统画中画；源码与设置页显示 Windows 也有应用内缓存和桌面置顶小窗，但要求应用保持开启、重启后暂停。这是说明颗粒度差异，不是功能矛盾。</li>
+</ul>
+<h2 id="sec-12">参考源文件</h2>
+<ul>
+<li><code>README.md</code></li>
+<li><code>pubspec.yaml</code></li>
+<li><code>lib/main.dart</code></li>
+<li><code>lib/app_state.dart</code></li>
+<li><code>lib/app_version.dart</code></li>
+<li><code>lib/app_updater.dart</code></li>
+<li><code>lib/domain/models.dart</code></li>
+<li><code>lib/data/catalog.dart</code></li>
+<li><code>lib/data/direct_catalog.dart</code></li>
+<li><code>lib/data/hybrid_catalog.dart</code></li>
+<li><code>lib/data/original_catalog.dart</code></li>
+<li><code>lib/data/source_recovery.dart</code></li>
+<li><code>lib/data/playback_recovery_memory.dart</code></li>
+<li><code>lib/data/media_probe.dart</code></li>
+<li><code>lib/data/hls_ads.dart</code></li>
+<li><code>lib/data/ad_source_rules.dart</code></li>
+<li><code>lib/data/library_store.dart</code></li>
+<li><code>lib/data/watch_frame_backfill.dart</code></li>
+<li><code>lib/data/release_update.dart</code></li>
+<li><code>lib/data/update_downloader.dart</code></li>
+<li><code>lib/platform/playback_health.dart</code></li>
+<li><code>lib/platform/playback_recovery.dart</code></li>
+<li><code>lib/platform/native_bridge.dart</code></li>
+<li><code>lib/platform/dlna.dart</code></li>
+<li><code>lib/platform/desktop_downloads.dart</code></li>
+<li><code>lib/platform/video_output.dart</code></li>
+<li><code>lib/ui/movie_page.dart</code></li>
+<li><code>lib/ui/playback_panels.dart</code></li>
+<li><code>lib/ui/playback_recovery_panel.dart</code></li>
+<li><code>lib/ui/player_controls.dart</code></li>
+<li><code>lib/ui/shell.dart</code></li>
+<li><code>android/app/build.gradle.kts</code></li>
+<li><code>android/app/src/main/AndroidManifest.xml</code></li>
+<li><code>android/app/src/main/kotlin/app/qingying/qingying/MainActivity.kt</code></li>
+<li><code>android/app/src/main/kotlin/app/qingying/qingying/DownloadService.kt</code></li>
+<li><code>android/app/src/main/kotlin/app/qingying/qingying/SessionVault.kt</code></li>
+<li><code>windows/runner/desktop_bridge.cpp</code></li>
+<li><code>windows/release/build.ps1</code></li>
+<li><code>windows/release/Qingying.iss</code></li>
+<li><code>docs/PLAYBACK_RECOVERY_CENTER_PLAN.md</code></li>
+<li><code>docs/PLAYBACK_RECOVERY_CENTER_ACCEPTANCE.md</code></li>
+<li><code>docs/VALIDATION.md</code></li>
+<li><code>verification/RELEASE-37-32.md</code></li>
+<li><code>verification/PLAYBACK-RECOVERY-ACCEPTANCE-20261222.md</code></li>
+<li><code>verification/RELEASE-UPDATES.md</code></li>
+<li><code>verification/ANDROID-SIGNING-INCIDENT-20261221.md</code></li>
+</ul>
+<div class="doc-footline"><span>资料截至 2026-12-22；实现细节以官方源码为准。</span><a href="../projects/qingying.html">← 返回 清影 项目介绍</a></div></article></div></main>
+<footer class="site-foot"><div class="wrap"><span>shanhaiguanwu · 技术文档</span><nav aria-label="站点链接"><a href="../">首页与下载</a><a href="../projects/">项目介绍</a><a href="../docs/">文档中心</a><a href="../tech/">技术文档</a><a href="https://github.com/shanhaiguanwu">GitHub</a></nav></div></footer>
+</body>
+</html>

@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="FileLens 完整技术文档：架构、模块职责、关键流程、数据与安全边界、构建、测试和发布。">
+  <title>FileLens 技术文档 · shanhaiguanwu</title>
+  <link rel="stylesheet" href="../assets/article.css">
+  <script src="../assets/article.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到正文</a>
+  <header class="site-head"><div class="wrap"><a class="brand" href="../">shanhaiguanwu</a><nav class="site-nav" aria-label="网站导航"><a href="../projects/">项目介绍</a><a href="../docs/">文档中心</a><a href="../tech/" aria-current="page">技术文档</a><a href="https://github.com/shanhaiguanwu">GitHub <span class="ext" aria-hidden="true">↗</span></a></nav></div></header>
+<nav class="crumbs wrap" aria-label="面包屑"><a href="../">首页</a><span aria-hidden="true">/</span><a href="./">技术文档</a><span aria-hidden="true">/</span><span aria-current="page">FileLens 技术文档</span></nav>
+<main id="main" class="wrap"><header class="doc-hero"><p class="eyebrow">Technical document · 01</p><h1 class="display-title">FileLens 技术文档</h1><p class="display-lead">从 C# 桌面壳到 Python 本地处理进程：了解 FileLens 如何组织格式识别、分页渲染、OCR、截图与缓存，以及它怎样说明资源上限和失败边界。</p><div class="doc-meta"><span>公开版 1.3.4</span><span>Windows 11 x64</span><span>资料整理 2026-12-22</span></div></header><div class="doc-layout"><aside class="doc-sidebar" aria-label="文档导航"><nav class="doc-toc" aria-label="本页目录"><div class="doc-toc__title">本页目录</div><ol><li><a href="#sec-1">1. 版本基线与资料口径</a></li><li><a href="#sec-2">2. 架构总览</a></li><li><a href="#sec-3">3. 模块职责</a></li><li><a href="#sec-4">4. 主要流程</a></li><li><a href="#sec-5">5. 数据、缓存与资源控制</a></li><li><a href="#sec-6">6. 关键实现细节与可靠性</a></li><li><a href="#sec-7">7. 构建与运行</a></li><li><a href="#sec-8">8. 测试与验收矩阵</a></li><li><a href="#sec-9">9. 发布</a></li><li><a href="#sec-10">10. 安全边界与已知限制</a></li><li><a href="#sec-11">11. 扩展与维护注意事项</a></li><li><a href="#sec-12">12. 资料口径差异与实现边界</a></li><li><a href="#sec-13">参考源文件</a></li></ol></nav><div class="doc-aside-links" aria-label="相关页面与资料"><a href="../projects/filelens.html">项目详细介绍</a><a href="../docs/filelens.html">使用文档</a><a href="https://github.com/shanhaiguanwu/Codex_workspace/tree/main/FileLens">GitHub 源码 ↗</a><a href="https://github.com/shanhaiguanwu/Codex_workspace/blob/main/FileLens/README.md">官方 README ↗</a><a href="https://github.com/shanhaiguanwu/Codex_workspace/blob/main/FileLens/FORMAT-SUPPORT.md">格式支持与校验 ↗</a><a href="https://github.com/shanhaiguanwu/Codex_workspace/blob/main/FileLens/release/README.md">打包与发布 ↗</a><a href="https://github.com/shanhaiguanwu/Codex_workspace/blob/main/FileLens/release/RELEASE-1.3.4.md">1.3.4 更新记录 ↗</a></div></aside><article class="prose doc-body"><aside class="note"><strong>文档基线</strong>　本文依据 <a href="https://github.com/shanhaiguanwu/Codex_workspace/tree/main/FileLens">FileLens 官方仓库</a>的公开 README、设计文档与 1.3.4 发布记录整理。文中区分当前已完成的能力、验证范围与设计限制；早期规划文档中未落地的设想不作为现有功能描述。</aside><h2 id="sec-1">1. 版本基线与资料口径</h2>
+<p>本文依据 FileLens 官方仓库的公开资料撰写，描述<strong>公开版 1.3.4</strong>的实现。除特别注明外，技术细节以当前源码、<code>README.md</code> 和发布说明为准；“规划”“初稿”类文档只用于解释来源或后续设想，不视为已发布能力。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>基线</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>公开版本与平台</td>
+<td>1.3.4；Windows 11 x64；当前用户安装</td>
+</tr>
+<tr>
+<td>桌面程序</td>
+<td>C# WinForms，.NET Framework 4.x；<code>build.ps1</code> 调用 <code>%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe</code></td>
+</tr>
+<tr>
+<td>本地运行时</td>
+<td>Python 3；发布脚本要求 64 位 Windows Python 3.12</td>
+</tr>
+<tr>
+<td>Python 依赖</td>
+<td><code>requirements.txt</code> 给出范围：Magika <code>&gt;=0.6,&lt;1</code>、pypdfium2 <code>&gt;=5,&lt;6</code>、Pillow <code>&gt;=10,&lt;13</code>、rapidocr-onnxruntime <code>==1.4.4</code>。<code>release/build_msix.py</code> 另按期望版本校验：magika 0.6.3、pypdfium2 5.14.0、Pillow 12.3.0、rapidocr-onnxruntime 1.4.4</td>
+</tr>
+<tr>
+<td>Office 转换</td>
+<td>未修改的 ONLYOFFICE Community 10.0.0 转换器（<code>x2t.exe</code>、<code>allfontsgen.exe</code>）</td>
+</tr>
+<tr>
+<td>安装与打包</td>
+<td>Inno Setup 6.7.3 编译 EXE 安装包；<code>release/build_msix.py</code> 生成 MSIX 候选或 EXE 安装器所需的 payload</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="sec-2">2. 架构总览</h2>
+<pre><code class="language-text">┌──────────────── Windows 11 x64 ──────────────────────────┐
+│ 资源管理器菜单 / 开始菜单 / 全局热键 / 剪贴板 / 托盘        │
+│                         │                                 │
+│ FileLens.exe（C# / WinForms / .NET Framework 4.x）        │
+│ ├─ MainWindow：阅读、导航、查找、缩放、复制、设置、托盘     │
+│ ├─ 视图：PageViewport、SelectablePictureBox、              │
+│ │        ImagePreviewWindow、MarkdownWindow 等             │
+│ ├─ 代码：CodeSyntax 高亮、ReflowDocument 自适应绘制         │
+│ ├─ 系统：PreviewCache、截图覆盖层、GlobalHotkey、NotifyIcon │
+│ └─ LocalPreviewWorker：启动子进程，经 stdin/stdout 传 JSON   │
+│                         │                                 │
+│ python.exe（随包 runtime 或 .venv）                        │
+│ ├─ worker.py：Magika 识别、图片/PDF 渲染、文字层与路由       │
+│ ├─ office_preview.py → x2t.exe → 临时 PDF → pypdfium2       │
+│ ├─ ocr_preview.py → 独立 OCR 子进程（RapidOCR / ONNX）       │
+│ ├─ reflow_preview.py：按文字框、插图框重建自适应版式         │
+│ └─ markdown_preview.py：识别版面转 Markdown 并做结构校验     │
+└───────────────────────────────────────────────────────────┘
+</code></pre>
+<p>这是“原生 WinForms 外壳 + 本地 Python 工作器 + Office 原生转换器”的进程组合，而不是早期设计初稿中建议的 Tauri + Rust。C# 负责界面、交互、缓存和系统集成；Python 负责解析、识别、渲染、OCR、重排与 Markdown 生成。</p>
+<h2 id="sec-3">3. 模块职责</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>模块</th>
+<th>职责与要点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FileLens.cs</code></td>
+<td>主程序单文件。包含 <code>MainWindow</code>、<code>PageViewport</code>、<code>SelectablePictureBox</code>、<code>ImagePreviewWindow</code>、<code>CodeSyntax</code>、<code>PreviewCache</code>、<code>LocalPreviewWorker</code>、<code>MarkdownWindow</code>，以及截图侧 <code>ScreenCaptureOverlay</code>、<code>CaptureGeometry</code>、<code>LongCaptureStitcher</code> 等类。</td>
+</tr>
+<tr>
+<td><code>worker.py</code></td>
+<td>一次请求处理一个文件页：读取文件、检测格式、调用 Magika、加载图片/PDF/Office、提取文字并组装 JSON 结果；失败时返回统一的错误结构。</td>
+</tr>
+<tr>
+<td><code>office_preview.py</code></td>
+<td>查找并调用 <code>runtime/office/converter/x2t.exe</code>；每次在本机生成字体索引，写入转换任务，限时限容，缓存临时 PDF。</td>
+</tr>
+<tr>
+<td><code>ocr_preview.py</code></td>
+<td>本地 OCR 封装：输入归一化、独立子进程、超时与缓存、逐字框格式化；截图识别走 <code>--screenshot</code> 的另一条路径。</td>
+</tr>
+<tr>
+<td><code>reflow_preview.py</code></td>
+<td>根据文字框、检测到的插图与表格单元生成 <code>reflow_blocks</code>，供“自适应预览”绘制；失败时保留原页面。</td>
+</tr>
+<tr>
+<td><code>markdown_preview.py</code></td>
+<td>从文字框、插图与表格几何生成 Markdown/LaTeX/HTML 表格源文，校验公式定界符、花括号、表格行列和插图编号。</td>
+</tr>
+<tr>
+<td><code>runtime/office/</code>、<code>tools/</code></td>
+<td>随包的 ONLYOFFICE 组件；<code>setup_office.py</code> 准备新版组件，<code>setup_legacy_office.py</code> 仅用于开发期兼容字体和旧格式样本。</td>
+</tr>
+<tr>
+<td><code>modern-menu/</code></td>
+<td>Windows 11 首层右键菜单的原生 <code>IExplorerCommand</code> 开发原型与打包清单。</td>
+</tr>
+<tr>
+<td><code>Tests*.cs</code>、<code>test_*.py</code>、<code>release/</code></td>
+<td>界面/交互与后端回归，安装器及 MSIX 打包、安装测试和发布说明。</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="sec-4">4. 主要流程</h2>
+<h3>4.1 打开、内容识别与路由</h3>
+<p><code>MainWindow.LoadFile</code> 在读取前拒绝目录、设备与重解析点，然后以 <code>FileShare.ReadWrite | FileShare.Delete</code> 打开文件，最多读入 5 MiB + 1 字节，并核对读取前后长度一致。这允许读取其它应用已保存且可共享的文件，同时不关闭或改写原应用。主界面先按魔数做基础签名判断（PDF、PNG、JPEG、GIF、WebP、ZIP 容器），并尝试严格的 UTF-8 文本判定；命中已知源码扩展名且不是二进制签名时，直接进入只读源码预览。</p>
+<p>其他文件交给 <code>worker.py</code>。工作器先检查文件签名与 ZIP 中央目录：含 <code>word/document.xml</code>、<code>xl/workbook.xml</code> 或 <code>ppt/presentation.xml</code> 的包分别定为 DOCX/XLSX/PPTX，旧版 OLE 复合文档由 Magika 标为 DOC/XLS/PPT。随后调用 Magika <code>identify_stream</code>，把识别标签、MIME 与候选扩展名写入结果并做扩展名比较；如果标签与前面的签名类型不一致，则返回说明并停止可视化预览。Magika 不可用时仍可按签名识别并明确提示。工作器读完会再次检查文件大小，发现读取期间变化就报错。</p>
+<h3>4.2 文本、源码、图片、PDF 与 Office 预览</h3>
+<ul>
+<li><strong>文本与源码。</strong> UTF-8 正文最多显示 5 MiB 或 100,000 行，超过则截断并提示，查找与复制只覆盖已加载范围。源码预览支持 15 种编程、脚本和查询语言、6 种文档与数据格式和 JSX、TSX、JSONC 3 种语法变体，共 40 个扩展名；Markdown 围栏另有 50 个别名。<code>CodeSyntax</code> 在 C# 内按语言做词法着色（字符串、注释、关键字、标签等），在后台线程生成 RTF，回到 UI 线程时确认文件代次未变且正文仍一致再应用。UTF-8 源文超过 512 KiB、10,000 行或 20,000 个着色区间时改用纯文本，并在“文档信息”说明原因；高对比度模式改用系统文本色。源码只读显示，不执行也不渲染 HTML。</li>
+<li><strong>图片。</strong> Pillow 解码 PNG、JPEG、GIF、WebP；上限为 50 MiB、4,000 万像素，并将解压炸弹警告视为错误。动图只取首帧；按 EXIF 方向校正后缩到最长边 1600 像素，编码 PNG 返回。原图识别与缩略预览分离，OCR 在归一化图像上进行。</li>
+<li><strong>PDF。</strong> pypdfium2 打开 PDF，校验页数和页面尺寸，逐页渲染为 PNG 页面位图：缩放系数取 <code>min(2.0, 1600 / 最长边)</code>，不绘制批注，不提供脚本、表单环境或外链交互；需要密码的文件不能预览。文字层用 PDFium 的字符与字符框读取，单页最多 500,000 字符、20,000 个字符框，并有针对部分导出器横向中文乱序的坐标重排。页面返回 <code>preview</code>、<code>page_text</code>、<code>text_spans</code>，多页时还返回 <code>pages</code> 与当前页索引。</li>
+<li><strong>Office。</strong> DOC/DOCX、XLS/XLSX、PPT/PPTX 由 ONLYOFFICE 转换成本地临时 PDF，再复用上述 PDF 渲染。Excel 按打印设置分页，PPT 每张幻灯片一页，Word 保留图片、表格、页眉与分页。转换失败时仅 DOCX 回退到内置的正文文字提取（限制见第 5 节），其余 Office 格式保留十六进制入口；原文件不修改。</li>
+<li><strong>失败与回退。</strong> 不支持、损坏或超限的文件显示具体原因；<code>worker.py</code> 把异常整理为 <code>error</code>、<code>detail</code>、<code>reason</code>、<code>winerror</code>。C# 将共享冲突（winerror 32/33，或再探测文件是否可共享打开）导向缓存与重试，其余错误展示诊断。手动“查看十六进制”最多显示前 64 KiB；预览不执行文件中的宏或脚本。</li>
+</ul>
+<h3>4.3 OCR、文字层与自适应排版</h3>
+<p>RapidOCR 1.4.4 使用随包的中文/英文模型，在本地 CPU 上运行。普通图片与扫描 PDF 的输入会做 EXIF 方向校正、透明背景合成白底，并缩到最长边 2400 像素；OCR 在独立 Python 子进程中执行，超时 25 秒，输出上限为 500,000 字符和 20,000 个文字框，结果按“版本标签 + 归一化图片”的哈希缓存。扫描 PDF 页面没有文字层时单独按 2400 像素渲染做 OCR；已有文字层的混合页面当前不自动补识别其中的图片。OCR 失败不影响图片预览与复制。</p>
+<p>图片和扫描页使用 OCR 逐字框，原生 PDF 使用字符框，最多 20,000 框。这些框以页面相对坐标保存，随居中、缩放映射到屏幕，用于拖选、全选、当前页查找和高亮；复杂分栏、竖排或 OCR 误差仍可能让选择顺序出错。查找到末尾会循环，单次最多记录 10,000 处，超出显示“10000+”；PDF、Office 和图片只查当前页。</p>
+<p>“自适应预览”默认关闭，原始版式是默认视图。开启后，<code>reflow_preview.build_blocks</code> 按文字框位置重建段落、标题、表格与插图，<code>mark_table_cells</code> 用形态学检测闭合的轴对齐表格边框辅助定位单元格；表格列宽与插图随窗口适配，正文重新换行。它是基于几何与规则的排版重建，不是生成式改写；合并单元格、复杂分栏、字体或 OCR 误差可能使其失真或失败，失败时保留原始页面。</p>
+<h3>4.4 截图、长截图与截图 OCR</h3>
+<p>截图入口有主窗口按钮、托盘和全局快捷键 <code>RegisterHotKey</code>（默认 Ctrl+Shift+S，可在程序内修改并持久化）。同一次只能有一张覆盖层。程序先用 <code>Graphics.CopyFromScreen</code> 截取整个虚拟桌面，再显示无边框覆盖层，避免把遮罩、选框和尺寸提示拍进去。几何统一使用物理像素：虚拟桌面原点可为负，支持副屏在主屏左/上；截图窗口临时切到 Per-Monitor V2 DPI 上下文再恢复。选区松手后冻结，工具条位于选区外；可复制、用 <code>SaveFileDialog</code> 保存 PNG/JPEG/BMP，或按 Esc、右键、失去捕获取消并保留原剪贴板。截图期间显示布局变化会关闭覆盖层并要求重拍。关闭主窗口只隐藏到托盘；从托盘“退出”才结束进程并释放热键。</p>
+<p>长截图把选区变成可穿透取景框：覆盖层保留分层窗口并用颜色键与 <code>WM_NCHITTEST</code> 让鼠标命中透传到下方窗口，滚轮消息在 <code>WndProc</code> 中按 <code>WindowFromPoint</code> 转发给页面。窗口每 60 毫秒抓取同一区域，把每行采样为 FNV-1a 哈希，以上一次位移为起点在整条画布的哈希序列上定位滚动增量；对重叠行数、最少不同行数和容错比例有约束，纯色区域不拼接。向下滚动补新行，向上滚动收回高度、回到起点不产生空白；停止滚动不会自动结束，由用户点提示条或按空格、Enter、Esc 结束。结束后按实际高度裁切，保存与复制使用原始像素。上限为原选区高度的 60 倍且不超过 32,000 像素，另有 3,000 帧保护。实时预览卡和底部提示条显示已拼接高度。</p>
+<p>截图 OCR 走 <code>ocr_preview.py --screenshot</code>：限制输入 192 MiB PNG、4,000 万像素，最长边约 4096 像素，按 1400 像素分段并保留 100 像素重叠；对均匀深色背景先反色。它还会借字形与间距校验易混的全半角标点、<code>O/0</code>、<code>I/l/1</code> 和摄氏度符号，证据不足时保留原结果。截图 OCR 结果不写磁盘缓存。右键“识别文字/复制文字”可进入 Markdown 转换；长图按原图阅读顺序分段识别。</p>
+<h3>4.5 OCR 转 Markdown</h3>
+<p>转换窗口 <code>MarkdownWindow</code> 左侧显示原图，右侧是可编辑源文，底部显示状态与“复制 Markdown”“导出 .md”。同一窗口服务普通截图、长截图、剪贴板图片、文件图片和 PDF 页面：文件页由 <code>worker.py --markdown</code> 处理，内存截图由 <code>markdown_preview.py --screenshot</code> 处理。输出规则是：正文直接开始，不加整篇围栏；行内公式用 <code>$...$</code>，独立公式用 <code>$$...$$</code>，只有原图有编号时才在末尾写 <code>\tag{}</code>；表格使用 HTML <code>&lt;table&gt;</code> 并保留空单元格、按原图使用行列合并；插图在对应位置插入 <code>![图示](figure-NN.png)</code> 形式的占位链接。疑似无法辨认的位置可保留 <code>[辨认不清]</code>，由用户对照原图校正。</p>
+<p>生成器同时做结构校验：公式定界符与花括号、<code>&lt;table&gt;</code> 配平与各行覆盖列数、插图编号连续性、OCR 截断与源文长度（上限 2,000,000 字符）等。存在阻塞项时保留可审阅源文，但禁用复制和导出；复制与导出读取同一份当前编辑文本，导出为 UTF-8 无 BOM、LF 换行。结构校验只覆盖格式与已知截断，不保证公式语义或识别正确；<code>化学公式OCR校验与测试流程.md</code> 是验收测试设计，不是准确率声明。文档可确认的范围是截图、图片和 PDF 当前页；Office 与多页 PDF 合并导出仍属待评估事项（另见第 12 节）。</p>
+<h3>4.6 系统集成、单实例与托盘</h3>
+<p><code>install-context-menu.ps1</code> 在当前用户注册表写入 <code>Software\Classes\*\shell\FileLensPreview</code>（<code>MultiSelectModel=Single</code>，命令为带引号的 EXE 与 <code>&quot;%1&quot;</code>），并注册 <code>FileLens.Document</code> ProgID，将其加入 21 类扩展名的 <code>OpenWithProgids</code>，不更改默认关联；卸载脚本移除自身注册。Windows 11 的传统入口位于“显示更多选项”。<code>modern-menu/</code> 另实现了带应用身份的首层菜单原型：C++ 原生 <code>IExplorerCommand</code> 仅在单选时显示，用 <code>CreateProcessW</code> 传参启动 EXE，由主程序再校验文件；该开发版已在本机验证，但公开 EXE 不注册首层 MSIX 菜单，也不迁移已有 MSIX。</p>
+<p>应用内“默认应用打开”使用系统文件关联，“打开方式…”调用 Windows 应用选择器，“定位源文件”在资源管理器选中原文件；这些入口都使用完整原路径。单实例通过以当前用户 SID 和会话 ID 命名的消息管道实现：第二个实例把 UTF-16 编码的文件路径（带终止符、上限 64 KiB）发给已有实例后退出，监听方校验管道所有者并恢复窗口打开文件。最近打开最多 8 项；同目录切换只列当前目录的普通文件，不递归、不跨首尾循环。窗口最小尺寸 760×560，信息栏默认关闭并按需展开。</p>
+<h2 id="sec-5">5. 数据、缓存与资源控制</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>存储</th>
+<th>位置/键</th>
+<th>容量与失效规则</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>内存页缓存</td>
+<td>每个窗口的 <code>pageJobs</code>；视口另存活动页和相邻页位图</td>
+<td>最多 4 页渲染结果，按最近使用淘汰；按完整路径、文件大小、修改时间、创建时间核对版本，版本改变即清空；换文件或重新打开清空；窗口退到托盘保留，从托盘退出释放</td>
+</tr>
+<tr>
+<td>磁盘预览缓存</td>
+<td><code>%LOCALAPPDATA%\FileLens\PreviewCache</code>，文件名由“完整路径 + 页号”的 SHA-256 生成</td>
+<td>24 小时、最多 16 条、总计 64 MiB、单条 16 MiB；只保存已访问且成功的内容，不保存源文件本身；仅在共享占用错误时回退显示，并标记缓存时间与“非当前内容”</td>
+</tr>
+<tr>
+<td>Office 转换缓存</td>
+<td><code>%TEMP%\FileLensOfficePreview</code>，键为“Office 类型 + x2t 修改时间 + 文件内容”的 SHA-256</td>
+<td>24 小时、16 份、512 MiB；生成的 PDF 还必须非空且不超过 100 MiB；转换成功后经临时文件原子替换，每次使用时尝试清理旧项</td>
+</tr>
+<tr>
+<td>OCR 缓存</td>
+<td><code>%TEMP%\FileLensOCRPreview</code>，键为版本标签加归一化 PNG 的 SHA-256</td>
+<td>24 小时、64 项、64 MiB，单份 JSON 不超过 4 MiB；改识别参数或输出结构时通过 <code>CACHE_TAG</code> 失效；截图 OCR 不写入</td>
+</tr>
+<tr>
+<td>剪贴板图片区</td>
+<td>进程内存</td>
+<td>最多 6 张缩略图，含截图自动加入的图片；退出时释放，移除缩略图不释放当前正在显示的位图</td>
+</tr>
+<tr>
+<td>截图与长图画布</td>
+<td>进程内存</td>
+<td>覆盖层打开期间只存内存，完成后按用户选择保存或复制；退出截图时释放位图、绘图对象与捕获状态</td>
+</tr>
+</tbody>
+</table></div>
+<p>页缓存复用前会重新打开源文件确认可读，并校验版本；核对失败时不冒充实时预览。首次共享占用失败后每隔 1 秒自动重试，最多额外 3 次；到上限、切换文件、翻页或关闭窗口会停止/取消重试。内存命中页不会刷新磁盘缓存时间；未访问的预加载页不写入磁盘；预加载同一时刻最多一个，并与主动翻页复用进行中的任务。磁盘缓存写入失败、缓存损坏或目录不可写都不会阻断正常预览。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>限制项</th>
+<th>约定值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>文本预览</td>
+<td>5 MiB 或 100,000 行；十六进制视图 64 KiB；源码高亮 512 KiB、10,000 行、20,000 个着色区间</td>
+</tr>
+<tr>
+<td>图片</td>
+<td>50 MiB、4,000 万像素，仅首帧</td>
+</tr>
+<tr>
+<td>PDF</td>
+<td>100 MiB；每页文字提取 500,000 字符；拖选层 20,000 个字符框；查找最多记录 10,000 处匹配</td>
+</tr>
+<tr>
+<td>Office</td>
+<td>输入 50 MiB；转换 60 秒；转换 PDF 不超过 100 MiB；ZIP 容器最多 4,096 条目、声明解压总量 100 MiB；DOCX 正文 XML 8 MiB，文字回退 500,000 字符</td>
+</tr>
+<tr>
+<td>OCR</td>
+<td>输入最长边 2400 像素，超时 25 秒，输出最多 500,000 字符、20,000 框；截图输入最长边约 4096 像素、192 MiB、4,000 万像素</td>
+</tr>
+<tr>
+<td>工作进程</td>
+<td>每次页请求一个进程；C# 等待退出 105 秒，JSON 上限 20 MiB；取消时结束进程</td>
+</tr>
+<tr>
+<td>长截图</td>
+<td>高度为原选区高度的 60 倍且不超过 32,000 像素；最多 3,000 帧；预览卡最大 720×960 像素</td>
+</tr>
+<tr>
+<td>Markdown</td>
+<td>生成源文上限 2,000,000 字符；OCR 截断或结构校验失败会阻止复制/导出</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="sec-6">6. 关键实现细节与可靠性</h2>
+<p><strong>异步结果隔离。</strong> 页请求带 <code>generation</code> 与 <code>documentEpoch</code> 或本地版本快照；切换文件、翻页、关闭窗口后，旧任务的结果不会被应用到新内容。预加载失败不影响当前页，主动翻页会重新请求；切换文件或关闭会停止定时重试。<code>PageViewport</code> 只保活动页与相邻页位图，避免把整本多页文档拼成一张大图；缩小到一屏显示很多页时远处页面可能是“正在加载”占位。</p>
+<p><strong>工作进程协议。</strong> <code>LocalPreviewWorker.Run</code> 以 <code>CreateNoWindow</code> 启动 Python，把 <code>PYTHONIOENCODING</code> 与 <code>PYTHONUTF8</code> 设为 UTF-8；JSON 经标准输入送入、结果从标准输出解析，输出超 20 MiB 或进程非零退出按失败处理。工作器另在内部为 OCR、Office 转换启动子进程并限时；超时会终止相应进程树或子进程。OCR、重排或 Markdown 的单独失败会被隔离，尽量保住已生成的图片和文字预览。</p>
+<p><strong>界面与可访问性。</strong> “纸间”要求应用自身的界面只用黑白两色，源文档与图片保留原色；用细线与字号而非灰度、阴影表达层级。按钮有明确焦点与禁用状态，文档信息默认收起，窄窗口工具行可换行。主界面启动默认最大化；规范和回归脚本覆盖 760×560 最小窗口下的导航、信息栏与工具栏可达性。</p>
+<p><strong>坐标与缩放。</strong> 100% 指预览位图的像素比例，放大不会重新生成更高分辨率页面；手动缩放为 10%–400%，“适应宽度”随窗口宽度调整。选区、查找高亮与 OCR 字符框使用页面相对坐标，缩放或居中后换算到屏幕；换页、换文件会清空旧选区。截图侧则使用物理像素与虚拟桌面坐标，并在退出覆盖层时恢复线程 DPI 上下文。</p>
+<h2 id="sec-7">7. 构建与运行</h2>
+<p>在项目目录的 Windows PowerShell 中准备环境并构建、启动：</p>
+<pre><code class="language-powershell">powershell -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
+.\FileLens.exe
+</code></pre>
+<p><code>setup.ps1</code> 创建 <code>.venv</code> 并按 <code>requirements.txt</code> 安装依赖（需访问包源，也可配置本地 wheel）；安装后运行不要求联网。可以通过环境变量 <code>FILELENS_PYTHON</code> 指定已装好依赖的 Python 绝对路径。构建只需要 Windows、.NET Framework 4.x 与可用 <code>py -3</code> 启动的 Python 3；<code>build.ps1</code> 用系统自带的 C# 编译器生成 <code>FileLens.exe</code>。源码运行依赖 <code>.venv</code>，它不是可直接分发的独立安装包。</p>
+<p>Office 预览还需准备项目内组件：<code>tools/setup_office.py --vc-redist &lt;VC143 CRT 可再发行目录&gt; --font-source &lt;兼容字体目录&gt;</code>（可加 <code>--cache &lt;缓存目录&gt;</code>）；脚本核对固定 SHA-256 后从官方社区发行包提取转换器与字体工具。<code>tools/setup_legacy_office.py</code> 准备开发期兼容字体与旧格式样本，LibreOffice 不进入新版安装包；最终用户安装完整安装包时无需运行这些脚本。完整打包步骤见下节与 <code>release/README.md</code>。</p>
+<h2 id="sec-8">8. 测试与验收矩阵</h2>
+<p>README 的测试部分是累积的验证记录与复验入口，“本轮”表述不等于当前测试总数，下列数字只在所注文档与范围下成立。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>层次</th>
+<th>入口</th>
+<th>覆盖重点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>后端单测</td>
+<td><code>.\.venv\Scripts\python.exe -m unittest -v test_worker test_real_model test_formats test_office test_ocr test_text_layer test_markdown</code>（<code>FORMAT-SUPPORT.md</code> 的复验列表）</td>
+<td>识别与真实模型、格式矩阵、Office、OCR、PDF 文字层、Markdown 规则。<code>FORMAT-SUPPORT.md</code>（校验日期 2026-11-24）称当时“61 项 Python 回归以及实际窗口检查通过”；这是该文档时点的口径，不当作当前总数</td>
+</tr>
+<tr>
+<td>后端与界面样本</td>
+<td><code>test_*.py</code>；<code>Assets\make_preview_fixtures.py</code>、<code>tools\make_office_fixtures.py</code>、<code>tools\make_ocr_fixtures.py</code></td>
+<td>生成双页 PDF、文档与 OCR 样本后，编译 <code>FileLens.cs</code> 与对应 <code>Tests.*.cs</code> 运行，覆盖六种 Office、翻页缓存、图片和扫描页拖选、自适应重排等</td>
+</tr>
+<tr>
+<td>界面与交互回归</td>
+<td><code>Tests.UI.cs</code>（<code>/main:UIReview</code>）、<code>Tests.Selection.cs</code>、<code>Tests.Responsive.cs</code>、<code>Tests.PreviewFix.cs</code>、<code>Tests.Navigation.cs</code>、<code>Tests.Pan.cs</code>、<code>Tests.Wheel.cs</code>、<code>Tests.Continuous.cs</code>、<code>Tests.Cache.cs</code>、<code>Tests.Fallback.cs</code>、<code>Tests.Diagnostics.cs</code>、<code>Tests.ImageCopy.cs</code>、<code>Tests.Performance.cs</code>、<code>Tests.Screenshot.cs</code>、<code>Tests.Markdown.cs</code>、<code>Tests.CodePreview.cs</code> 等</td>
+<td>界面、文字选择、排版、缩放/占用/关闭、导航/页码/查找、平移、滚轮、连续视口、缓存与有限重试、加载回退、诊断复制、图片文字复制、预加载、截图几何与长图、Markdown 窗口、源码高亮。</td>
+</tr>
+<tr>
+<td>真实样本与特殊回归</td>
+<td><code>Tests.PdfLaunch.cs</code>、<code>Tests.Instance.cs</code>、<code>Tests.PathEncoding.cs</code>、<code>Tests.Screenshot.cs</code> 的 <code>FILELENS_LIVE=1</code> 路径等</td>
+<td>从非项目目录启动已构建 EXE 打开两页 PDF；单实例；在非 UTF-8 父进程环境下传中文路径；真实桌面截帧</td>
+</tr>
+<tr>
+<td>测试与发布验收</td>
+<td><code>release/test_installer.py --app &lt;隔离安装目录&gt; --fixtures &lt;夹具&gt; --report &lt;报告&gt;</code>；<code>release/test_install.ps1</code>、<code>release/prepare_local_test.py</code>、<code>test_upgrade.py</code></td>
+<td>只使用安装包 runtime，覆盖六种 Office、两页、Excel 两工作表、中文可复制、自适应、图片与扫描 PDF OCR、原文件哈希不变；隔离安装、升级、降级与旧引擎清理。<code>RELEASE-1.3.4.md</code> 记载已对 1.3.4 安装包完成独立安装、启动和卸载验证，PHP、Lua、Markdown 的源码阅读操作、Office/OCR、双页 PDF 与扫描 PDF 转 Markdown 通过</td>
+</tr>
+</tbody>
+</table></div>
+<p>测试的边界：占用场景由测试进程持有读写句柄模拟，<strong>没有自动控制真实的 Word/Excel</strong>；外部应用的打开效果取决于本机文件关联；部分 Office 夹具依赖开发环境的 LibreOffice；本次文档整理没有重新打包、签名或安装 MSIX。关于测试项数，<code>README.md</code> 的“OCR 转 Markdown 回归”写作 <code>test_markdown</code> 22 项，但当前仓库的 <code>test_markdown.py</code> 静态可见 7 个测试类和 57 个 <code>test_</code> 方法；本次文档整理没有重新执行测试，不能据此宣称任何当前总数或通过状态。</p>
+<p>README“翻页性能与预加载回归”曾记录：在同一台机器的同一份两页文字 PDF 上，原版首次打开、下一页、返回上一页为 738、567、550 ms；带预加载与内存复用的版本为 711、49、51 ms，后两项是相邻页已预加载或内存命中时的结果；该记录后文又提到新构建的下一页与回看分别为 44 ms、70 ms。原文限定这不代表冷页、扫描 OCR 或所有文件，耗时随机器与负载变化，不是产品承诺。</p>
+<h2 id="sec-9">9. 发布</h2>
+<p>本地验证可先用 <code>build.ps1</code> 生成 <code>FileLens.exe</code>。发布时，<code>release/build_msix.py</code> 检查 64 位 Windows Python 3.12 和上表的固定依赖版本，把 Python 运行时、DLL、标准库、site-packages、Office 运行时及程序文件暂存为自包含 payload；必须提供本机的 <code>--vc</code>（MSVC 工具集目录）和 <code>--sdk</code>（Windows Kits 目录），并可指定 <code>--sdk-version</code>、<code>--publisher</code>、<code>--version</code>。默认它生成未签名的 MSIX 候选，签名发布需使用自己的证书；<code>--payload-only</code> 只生成供 EXE 安装器使用的自包含目录。</p>
+<p>EXE 安装器由 Inno Setup 6.7.3 编译 <code>release/FileLens.iss</code>：先把 <code>ISCC.exe</code> 的 <code>/DPayloadDir</code> 指向 payload、<code>/DOutputPath</code> 指向发布目录，再编译。安装包按当前用户安装（<code>PrivilegesRequired=lowest</code>、<code>ArchitecturesAllowed=x64compatible</code>），可选开始菜单、桌面快捷方式与传统右键菜单，采用 LZMA2 压缩（字典 128 MiB）；公开 EXE 不注册首层 MSIX 菜单，也不迁移已有 MSIX，且未做代码签名。发布附件包含 SHA-256 清单、验证报告和 <code>office-SOURCES.txt</code> 等组件来源说明。<code>release/README.md</code> 还说明：1.2.0 升级会用 <code>cleanup_legacy.py</code> 按旧引擎清单中 19,417 份组件的 SHA-256 清理未修改的旧文件，保留未知、修改或重解析点文件；本地 1.3.1 构建未发布到 GitHub。</p>
+<h2 id="sec-10">10. 安全边界与已知限制</h2>
+<p>FileLens 是只读预览器，不是编辑器、杀毒工具或沙箱。识别与预览虽在独立进程中执行，但当前<strong>没有 Windows 沙箱、网络隔离或内存配额</strong>，Office 转换器也不是系统级沙箱，不能当作安全隔离机制；识别结果是推断，不代表文件安全或完整。</p>
+<ul>
+<li>PDF 只做解析与渲染，不执行脚本或打开外链，不预览需要密码的文件；DOCX 文字回退拒绝 DTD/实体、重复条目、加密包和超限正文；ZIP/DOCX 条目数、声明解压量与 XML 大小有上限。文档标注的渲染时限与源码中的进程等待时间存在差异，见第 12 节。</li>
+<li>只直接解码 UTF-8 文本，UTF-16、GBK、GB18030 当前不提供原文解码；Office 外观可能受字体、复杂效果或外部资源影响，Excel 只按打印设置预览，PPT 不播放动画/视频，XLSB、宏模板与密码解锁不在宣称范围；GIF 等仅首帧。OCR 对模糊、手写、复杂表格、竖排与特殊方向文字可能出错，已有原生文字层的 PDF 不自动 OCR 图中文字；复制前需核对。</li>
+<li>共享占用时的缓存预览可能过期，也不包含原应用未保存的修改；磁盘预览缓存保存预览文字与页面图像，OCR/Office 缓存位于本机临时目录；共享电脑上应按本地文档数据看待，文档未声明缓存加密。</li>
+<li>长截图目前没有窗口吸附、标注和自动保存；右键首层菜单只在开发包路径中出现。</li>
+</ul>
+<h2 id="sec-11">11. 扩展与维护注意事项</h2>
+<p>以下是从现有实现归纳的维护建议，不是当前功能承诺。新增或修改预览类型时，应在 <code>worker.py</code> 中补充签名/容器识别与路由、读取大小与解压上限、超时、失败回退以及稳定的结果字段，并同步更新 C# 展示、缓存与测试；新的缓存或 OCR 结果结构变化应提升相应版本标签，避免旧缓存被错误复用。任何解析都应按“不可信输入”处理：限制字节数、像素数、条目数、输出长度和耗时，不让单页请求无限占用 UI 线程或进程树。</p>
+<p>修改异步链时保留 <code>generation</code>、<code>documentEpoch</code> 与进程取消校验；新增后台预加载或缓存前先确认切换文件、改页、托盘隐藏和退出路径下的失效与释放。界面改动需遵守“纸间”纯黑白 chrome、保留源内容颜色、文档信息按需展开、键盘可达与 760×560 最小窗口的约束。新增依赖或改变打包内容时，要同步 <code>requirements.txt</code>、<code>release/build_msix.py</code> 的版本校验、第三方许可与源码说明、安装器脚本以及 <code>FORMAT-SUPPORT.md</code>、README 的复验入口；不要把本机路径、证书或未经验证的发布检查写成已完成。</p>
+<h2 id="sec-12">12. 资料口径差异与实现边界</h2>
+<ol>
+<li><strong>整体技术路线：</strong><code>项目设计文档.md</code>（2026-10-27，初稿）建议 Tauri + Rust，并把 Office 与外部打开列为后续；实际 1.3.4 是 C# WinForms/.NET Framework + Python，Office、PDF、OCR、截图、外部打开均已实现。本文以实际实现为准。</li>
+<li><strong>PDF 渲染超时：</strong><code>README.md</code> 的已知限制称“渲染最长 30 秒”，但在 <code>FileLens.cs</code>、<code>worker.py</code> 中未见独立的 30 秒 PDF 渲染计时；C# 等待工作进程为 105 秒，Office 转换有 60 秒限制。需确认是遗漏的独立限制、尚未实现的规划，还是 README 旧文案。</li>
+<li><strong>测试数量：</strong><code>FORMAT-SUPPORT.md</code>（校验日期 2026-11-24）称当时 61 项 Python 回归通过；<code>README.md</code> 的 OCR 转 Markdown 回归写 <code>test_markdown</code> 22 项，而当前 <code>test_markdown.py</code> 静态可见 7 个测试类、57 个 <code>test_</code> 方法（本文未执行）。这些数字的口径与时点不一致，不能合并成“当前测试总数”。</li>
+<li><strong>Markdown 转换范围：</strong><code>OCR转Markdown功能规划.md</code> 把一期范围定为截图、图片和 PDF 当前页，Office 与多页合并留待后续；说明文档与界面测试也只确认这些入口。当前 C# 的工具栏在存在页面位图时即提供“转为 Markdown”，<code>worker.py</code> 对 Office 也会先转换再进入同一函数，但资料没有给出 Office 转 Markdown 的验收或质量声明，因此本文不把它列为已承诺能力。</li>
+</ol>
+<h2 id="sec-13">参考源文件</h2>
+<ul>
+<li><code>README.md</code>、<code>FORMAT-SUPPORT.md</code>、<code>DESIGN.md</code>、<code>PRODUCT.md</code></li>
+<li><code>项目设计文档.md</code>、<code>截图功能开发文档.md</code>、<code>OCR转Markdown功能规划.md</code>、<code>化学公式OCR校验与测试流程.md</code></li>
+<li><code>release/README.md</code>、<code>release/RELEASE-1.3.0.md</code>、<code>release/RELEASE-1.3.1.md</code>、<code>release/RELEASE-1.3.2.md</code>、<code>release/RELEASE-1.3.3.md</code>、<code>release/RELEASE-1.3.4.md</code></li>
+<li><code>release/build_msix.py</code>、<code>release/FileLens.iss</code>、<code>release/ENGINE-COMPARISON.md</code></li>
+<li><code>FileLens.cs</code>、<code>worker.py</code>、<code>office_preview.py</code>、<code>ocr_preview.py</code>、<code>reflow_preview.py</code>、<code>markdown_preview.py</code></li>
+<li><code>build.ps1</code>、<code>setup.ps1</code>、<code>requirements.txt</code>、<code>install-context-menu.ps1</code>、<code>uninstall-context-menu.ps1</code></li>
+<li><code>tools/setup_office.py</code>、<code>tools/setup_legacy_office.py</code></li>
+<li><code>modern-menu/README.md</code>、<code>modern-menu/FileLensShell.cpp</code></li>
+<li><code>Tests.*.cs</code>、<code>test_*.py</code></li>
+</ul>
+<div class="doc-footline"><span>资料截至 2026-12-22；实现细节以官方源码为准。</span><a href="../projects/filelens.html">← 返回 FileLens 项目介绍</a></div></article></div></main>
+<footer class="site-foot"><div class="wrap"><span>shanhaiguanwu · 技术文档</span><nav aria-label="站点链接"><a href="../">首页与下载</a><a href="../projects/">项目介绍</a><a href="../docs/">文档中心</a><a href="../tech/">技术文档</a><a href="https://github.com/shanhaiguanwu">GitHub</a></nav></div></footer>
+</body>
+</html>

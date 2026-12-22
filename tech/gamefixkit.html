@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="GameFixKit 完整技术文档：架构、模块职责、关键流程、数据与安全边界、构建、测试和发布。">
+  <title>GameFixKit 技术文档 · shanhaiguanwu</title>
+  <link rel="stylesheet" href="../assets/article.css">
+  <script src="../assets/article.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到正文</a>
+  <header class="site-head"><div class="wrap"><a class="brand" href="../">shanhaiguanwu</a><nav class="site-nav" aria-label="网站导航"><a href="../projects/">项目介绍</a><a href="../docs/">文档中心</a><a href="../tech/" aria-current="page">技术文档</a><a href="https://github.com/shanhaiguanwu">GitHub <span class="ext" aria-hidden="true">↗</span></a></nav></div></header>
+<nav class="crumbs wrap" aria-label="面包屑"><a href="../">首页</a><span aria-hidden="true">/</span><a href="./">技术文档</a><span aria-hidden="true">/</span><span aria-current="page">GameFixKit 技术文档</span></nav>
+<main id="main" class="wrap"><header class="doc-hero"><p class="eyebrow">Technical document · 04</p><h1 class="display-title">GameFixKit 技术文档</h1><p class="display-lead">从桌面工作台到环境体检、修复计划、备份回滚和本机选品服务：理解 GameFixKit 如何把“先读后写、由用户确认”落实成代码与边界。</p><div class="doc-meta"><span>公开版 0.1.1</span><span>Windows 10 / 11 x64</span><span>资料整理 2026-12-22</span></div></header><div class="doc-layout"><aside class="doc-sidebar" aria-label="文档导航"><nav class="doc-toc" aria-label="本页目录"><div class="doc-toc__title">本页目录</div><ol><li><a href="#sec-1">1. 范围、版本与代码基线</a></li><li><a href="#sec-2">2. 技术栈与运行形态</a></li><li><a href="#sec-3">3. 架构与模块职责</a></li><li><a href="#sec-4">4. 检测管线与数据契约</a></li><li><a href="#sec-5">5. 修复执行管道</a></li><li><a href="#sec-6">6. 权限与提权模型</a></li><li><a href="#sec-7">7. 安全与威胁模型</a></li><li><a href="#sec-8">8. 数据与配置存储</a></li><li><a href="#sec-9">9. 选品工作台与本机商品分析</a></li><li><a href="#sec-10">10. 从源码运行、构建、发布与验收</a></li><li><a href="#sec-11">11. 已知限制、差距与扩展点</a></li><li><a href="#sec-12">参考源文件（相对 GameFixKit 仓库）</a></li></ol></nav><div class="doc-aside-links" aria-label="相关页面与资料"><a href="../projects/gamefixkit.html">项目详细介绍</a><a href="../docs/gamefixkit.html">使用文档</a><a href="https://github.com/shanhaiguanwu/Codex_workspace/tree/main/GameFixKit">GitHub 源码 ↗</a><a href="https://github.com/shanhaiguanwu/Codex_workspace/blob/main/GameFixKit/README.md">官方 README ↗</a><a href="https://github.com/shanhaiguanwu/Codex_workspace/blob/main/GameFixKit/docs/SECURITY.md">安全边界与威胁模型 ↗</a><a href="https://github.com/shanhaiguanwu/Codex_workspace/blob/main/GameFixKit/docs/VERIFICATION.md">测试与验收证据 ↗</a><a href="https://github.com/shanhaiguanwu/Codex_workspace/blob/main/GameFixKit/docs/DESIGN.md">设计说明 ↗</a></div></aside><article class="prose doc-body"><aside class="note"><strong>文档基线</strong>　本文依据 <a href="https://github.com/shanhaiguanwu/Codex_workspace/tree/main/GameFixKit">GameFixKit 官方仓库</a>的 README、安全与验证文档以及源码整理，对应公开版 0.1.1。安装包已包含体检、修复与选品工作台等界面；<code>ai-goofish-monitor</code> 服务本体和本地模型不在包内，需要另行准备。文中区分应用已包含的能力、外部依赖与仍属规划的内容。</aside><h2 id="sec-1">1. 范围、版本与代码基线</h2>
+<p>本文依据 GameFixKit 官方仓库的公开资料整理，文档证据更新至 2026-11-10，并对公开 0.1.1 安装包做了只读的静态内容核对。<code>README.md</code>、<code>CHANGELOG.md</code> 与公开 0.1.1 发行物之间存在版本边界差异，开发者不能只看版本号推断功能：</p>
+<ul>
+<li><strong>公开安装包 0.1.1。</strong> 公开 Release 实际于 2026-11-11 上线，安装包自带 Python/Tk，已包含当前成品的检测、修复、选品工作台、本机文字分析与图文分析模块，共 49 个计划。其安装包内 <code>gamefixkit.__init__</code> 的版本为 <code>0.1.1</code>，且不包含 <code>ai-goofish-monitor</code> 服务本体或任何模型。</li>
+<li><strong>源码版本标记。</strong> <code>gamefixkit/__init__.py</code> 与 <code>gamefixkit/catalog.py</code> 仍把 <code>APP_VERSION</code> 写成 <code>0.1.0</code>，所以直接从当前源码运行会报告 0.1.0。除版本标记、冻结运行时的提权/自检适配等少数差异外，包内检测、修复、选品与本机分析模块均存在；这些能力并非只在未发布的开发版中提供。</li>
+<li><strong>变更记录。</strong> <code>CHANGELOG.md</code> 的“0.1.1”只列诊断工具补充，之后又有未升版本号的 11 月 3 日至 10 日开发记录；README 又提醒“安装包功能和验收范围见对应 Release”。因此本文以源码职责、公开安装包的静态核对和 Release 说明交叉判断，不把旧 CHANGELOG 的 MVP 清单当作安装包完整清单。</li>
+</ul>
+<p>仓库目前没有可复现安装包的构建脚本或依赖清单。对公开安装包的只读静态检查显示，它由 Inno Setup 6.7.0 封装 PyInstaller 应用目录，包含主程序、Python 3.13 运行时、Tcl/Tk 等文件；<code>tools/</code> 诊断脚本并未随安装器列出。以下“成品”指应用模块，模型、监控服务和部分命令行配置仍各有独立前提。</p>
+<h2 id="sec-2">2. 技术栈与运行形态</h2>
+<p>项目是 Windows 原生桌面应用，使用 Python 3.13 和 Tkinter/ttk，核心、CLI、界面与辅助功能只用标准库，例如 <code>sqlite3</code>、<code>ctypes</code>、<code>winreg</code>、<code>urllib.request</code>、<code>http.client</code>、<code>subprocess</code>、<code>mmap</code>、<code>json</code> 与 <code>threading</code>，无第三方 Python 运行时依赖。界面采用浅色 Windows 工作台：左侧固定导航，主区为页面；耗时任务放后台线程，通过 <code>queue</code> 与 <code>root.after</code> 回到主线程更新 Tk。</p>
+<p>入口是 <code>python -m gamefixkit</code>（<code>__main__.py</code> 调 <code>cli.main</code>）；<code>run_gui.cmd</code> 执行 <code>python -m gamefixkit gui</code>。公开包直接启动 GUI。主要子命令有 <code>scan</code>、<code>games</code>、<code>game-check</code>、<code>plan</code>、<code>repair</code>、<code>rollback</code>、<code>config-snapshot</code>、<code>selftest</code>、<code>gui</code>。</p>
+<h2 id="sec-3">3. 架构与模块职责</h2>
+<pre><code class="language-text">cli.py / __main__.py ─────────────── ui.py（Tk 主窗口、后台线程 + queue/after）
+      │                                  │
+      ├─ detect.py ── game_discovery.py / game_checks.py
+      │       ├─ settings.py / boost.py（只读状态与规则）
+      │       └─ core.py → winreg / sc.exe / powercfg / hosts（Windows 边界）
+      ├─ repair.py ─ PLANS（49）与 Executor
+      │       ├─ pagefile.py / dns.py / desktop.py（仅 CLI 配置动作）
+      │       ├─ core.BackupStore → backup.db
+      │       └─ core.download / verify ← catalog.py（固定来源、清单、上限）
+      ├─ market.py / shopping.py → 127.0.0.1:8000 /api/*
+      │       └─ 独立的 ai-goofish-monitor 服务、虚拟环境与数据目录
+      └─ local_analysis.py → local_ai.py / media.py → 回环模型接口
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>模块</th>
+<th>职责与关键接口</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>catalog.py</code></td>
+<td>静态目录：官方 URL、下载大小上限、VC++ 年份规则、94 个 DirectX DLL 清单及 15 个“不被 Jun2010 覆盖”项、11 项服务白名单、游戏平台路径、图片 CDN。</td>
+</tr>
+<tr>
+<td><code>core.py</code></td>
+<td>路径/日志、管理员判断与 <code>relaunch_elevated</code>、<code>run</code>、注册表读写与快照、服务命令、<code>BackupStore</code>、<code>download</code>、<code>verify_authenticode</code>、<code>confirm</code>。运行目录可用 <code>GAMEFIX_HOME</code> 隔离。</td>
+</tr>
+<tr>
+<td><code>detect.py</code></td>
+<td>只读检测总入口 <code>detect(deep=False)</code>；数据模型 <code>Finding</code>、<code>Game</code>；运行库、DirectX、.NET、可选环境、服务、网络、系统摘要及游戏库扫描。单项异常记成 <code>detect-error</code>，不使整体失败。</td>
+</tr>
+<tr>
+<td><code>game_checks.py</code> / <code>game_discovery.py</code></td>
+<td>前者只读解析指定目录 EXE 的 PE 架构、普通导入与本地 DLL 架构线索；后者补充 Rail/Tencent 注册项、平台专用卸载项与显式 GameExplorer/UWP 条目。自动发现拒绝 UNC。</td>
+</tr>
+<tr>
+<td><code>settings.py</code> / <code>boost.py</code></td>
+<td><code>SETTINGS</code> 声明 37 个可写偏好，<code>OBSERVATIONS</code> 声明 23 个只读观察；<code>BOOST_TARGETS</code> 声明 GameBoost 的 4 个注册表目标，<code>detect_boost</code> 生成信息级项并提供动作入口。</td>
+</tr>
+<tr>
+<td><code>repair.py</code></td>
+<td>49 个 <code>Plan</code>、<code>normalize_repair_id</code>、<code>Executor.repair</code>、各 <code>_do_*</code> 动作、安装器解析/验签、写后复核与 <code>rollback</code>。<code>CONFIGURATION_ACTIONS</code> 把页面文件、DNS、桌面模块接入同一执行器。</td>
+</tr>
+<tr>
+<td><code>pagefile.py</code> / <code>dns.py</code> / <code>desktop.py</code></td>
+<td>面向受支持配置的 <code>snapshot</code>、<code>apply</code>、<code>restore</code>。两读一致才建快照，写入前核对身份和原值；回滚检查外部冲突、写后复核。桌面仅全新目标，保留源，使用带签名的归属日志。</td>
+</tr>
+<tr>
+<td><code>ui.py</code> / <code>theme.py</code></td>
+<td>主窗口、左侧导航、环境体检表、日志、确认/提权、备份列表；<code>theme.py</code> 集中定义颜色和控件样式。</td>
+</tr>
+<tr>
+<td><code>market.py</code> / <code>shopping.py</code></td>
+<td>闲鱼监控管理页、选品结果、任务/账号/设置/日志/提示词；<code>shopping.request</code> 固定连接 <code>127.0.0.1:8000</code>，普通响应最多 4 MB，显式导出最多 64 MB。</td>
+</tr>
+<tr>
+<td><code>details.py</code> / <code>preferences.py</code></td>
+<td>商品详情只读格式化与中文翻译；浏览记忆只把文件名、筛选、隐藏开关、排序字段与方向写入 <code>market_preferences</code> 记录。</td>
+</tr>
+<tr>
+<td><code>media.py</code> / <code>local_ai.py</code> / <code>local_analysis.py</code></td>
+<td>白名单图片读取与内存原生解码；本地模型地址、配置、请求及结构化结果校验；独立分析窗口的文字/单图模式、确认和取消。</td>
+</tr>
+<tr>
+<td><code>cli.py</code> / <code>selftest.py</code></td>
+<td>argparse 子命令及返回值；9 项自检，覆盖目录不变量、解析器、备份库、HKCU 探针、回环下载、检测结构、Tk、CLI JSON 与干跑无写入。</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="sec-4">4. 检测管线与数据契约</h2>
+<p><code>detect()</code> 返回顶层 <code>app/system/findings/games</code>。每条 finding 固定包含 <code>code/category/title/status/detail/repair_id/evidence</code>，状态为 <code>ok/warn/error/info</code>。<code>repair_id</code> 只是“存在可用入口”的提示，不表示任何游戏都该执行；设置与 GameBoost 等偏好项始终是 <code>info</code>。<code>plan --json</code> 输出各计划的管理员、重启、风险、离线支持和 <code>concrete_steps</code>。</p>
+<p>只读体检不需要管理员：卸载项遍历四个注册表视图；VC++ 按年份与架构归类，2015–2022/v14 缺失才提供安装；DirectX 分 x86/x64、32 位进程用 Sysnative 避免重定向，区分 Jun2010 可覆盖与系统/SDK 组件；.NET 区分 Desktop Runtime、普通 Runtime、ASP.NET 与 Framework；可选 MSXML、XNA、OpenAL、PhysX、Java 等仅作信息清单。网络读当前用户代理、PAC、经校验的 Connections 标志、hosts 行和接口 DNS 注册项；静态 DNS 或接口存在本身不等于故障。</p>
+<p>游戏发现合并 Steam、Epic、Ubisoft、EA/Origin、WeGame，以及补充平台；<code>game-check</code> 只读映射 PE，不执行文件、不加载真实导入，限制 4096 个目录条目、64 个 EXE、3 层遍历、64 个本地依赖，遇到链接/联接、截断或读取失败即标明覆盖不完整。机器类型不同只作 <code>0xc000007b</code> 排查线索，CLR/AnyCPU 保持不确定，仍提示到游戏平台验证完整性。</p>
+<p>检测与执行共用同一函数入口，但 GUI 只把 finding 上的 <code>repair_id</code> 转成可用动作，不自行拼接命令，用户必须显式选中项目。<code>plan</code> 与 <code>concrete_steps</code> 复用同一 <code>PLANS</code> 和当前报告，使 GUI 与 CLI 不出现两套相悖的步骤说明。</p>
+<h2 id="sec-5">5. 修复执行管道</h2>
+<ol>
+<li><strong>解析与预检。</strong> <code>normalize_repair_id</code> 支持少量别名（如 <code>boost</code>→<code>game-boost</code>），随后取 <code>Plan</code>；需要管理员而当前非管理员的非干跑 CLI 调用 <code>relaunch_elevated</code>，以 <code>ShellExecuteW(..., &quot;runas&quot;, ...)</code> 重开自身，UAC 拒绝则失败退出。</li>
+<li><strong>确认。</strong> 普通修复显示风险/步骤后确认；带 <code>extra_flag</code> 的高风险计划除专用参数外，再调用一次不能被 <code>--yes</code> 跳过的确认。网络栈重置是代表；三种配置另要求目标参数与再次确认。GUI 明确拒绝执行带 <code>extra_flag</code> 的计划，也不执行界面回滚配置。</li>
+<li><strong>干跑。</strong> <code>Executor(dry_run=True)</code> 不创建运行目录、缓存、日志文件或备份库，不下载、不验签子进程、不调用写命令；重启/回滚预览使用只读路径和只读 SQLite。计划输出与真实执行仍共用同一 <code>Plan</code>。</li>
+<li><strong>取得材料与校验。</strong> 安装器优先级是 <code>--offline-dir</code> → 缓存 → <code>catalog</code> 官方 HTTPS。指定离线目录后缺包立即失败，不回退缓存或联网；下载写 <code>.part</code>，有总大小与增量大小限制，成功后原子改名并算 SHA-256。<code>PINNED_SHA256</code> 默认空，可由维护者填固定摘要；<code>verify_authenticode</code> 通过 PowerShell <code>Get-AuthenticodeSignature</code> 取状态，非 <code>Valid</code> 默认抛 <code>RepairAborted</code>，只有显式 <code>--allow-unpinned</code> 才放行。</li>
+<li><strong>先备份后写。</strong> <code>Executor._record()</code> 先提交 <code>backup.db</code>，再返回操作 ID 并执行。注册表/设置/GameBoost 目标先检查“存在且类型匹配”，读取快照、复核当前值等于快照，写入后读回精确值/类型；缺失、类型不符或已满足则跳过，不创建默认值。一次修复的多条记录都进入 <code>RepairResult.operation_ids</code>，结果为 <code>executed/skipped/failed</code>，失败项保留备份。</li>
+<li><strong>回读与返回。</strong> 注册表、设置、电源方案和配置模块有不同强度的回读。电源切换检查 <code>powercfg</code> 退出码并重读活动 GUID；页面文件读回 CIM 与 <code>PagingFiles</code>，DNS 重读接口身份与 DNS，桌面逐文件校验后改路径。读回只证明当时的存储或系统配置，不证明驱动实际采用、策略实际生效或存在外部并发修改。</li>
+</ol>
+<p>计划族与回滚语义如下：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>计划族</th>
+<th>数量与例子</th>
+<th>回滚边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>官方安装器</td>
+<td><code>vcredist</code>、<code>directx</code>，微软固定地址，静默安装并保留缓存</td>
+<td>只记录 URL、摘要、参数；不自动卸载/撤销，DirectX 不承诺控制面板完整移除</td>
+</tr>
+<tr>
+<td>基础服务与网络</td>
+<td><code>services</code>、<code>net-flush</code>、<code>net-reset</code>、<code>proxy-reset</code>、<code>hosts-restore</code></td>
+<td>服务恢复启动类型但不强制停；DNS 刷新无需回滚；代理按原值恢复；hosts 从原始字节备份拷回；网络栈重置不自动撤销</td>
+</tr>
+<tr>
+<td>电源与配置</td>
+<td><code>power-high-performance</code>、<code>pagefile-auto</code>、<code>dns-auto</code>、<code>desktop-migrate</code></td>
+<td>电源恢复原方案 GUID；三个配置必须用 <code>--i-understand-configuration-rollback</code> 和确认，冲突/复核失败保留 applied 可重试</td>
+</tr>
+<tr>
+<td>可选设置</td>
+<td>37 个 <code>setting-*</code>（含 DWORD、REG_SZ、REG_BINARY）</td>
+<td>按精确类型/字节恢复；新增设置只处理已有值，不创建；有原值的项回滚后核验并失败保留记录</td>
+</tr>
+<tr>
+<td>组合偏好</td>
+<td>1 个 <code>game-boost</code>：游戏模式=1、关 GameDVR、关应用捕获、HAGS=2，加高性能电源</td>
+<td>电源 GUID 与 4 个 DWORD 各自记录、逐条恢复；HAGS 需管理员和重启，不创建还原点、脚本或导入 <code>.reg</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>所有计划共用 <code>RepairResult</code> 与 <code>_record</code>，因此 CLI 和 GUI 都能看到同一操作 ID；界面执行后列出失败项并保留记录，恢复仍需另一次显式操作。</p>
+<p><code>rollback</code> 支持 <code>--list</code>、<code>--last</code>、<code>--op &lt;id&gt;</code> 和 <code>--dry-run</code>。<code>--last</code> 取所有 kind 中 ID 最大的 applied 记录，因此可能命中浏览记忆或本地模型配置；回滚系统修复前须核对 kind 与 ID，完整撤销一组修改须按 ID 倒序处理相关全部记录。代理重置只接受并改写已验证 <code>0x3c/0x46</code> 前缀的 Connections 字节，保留其他标志与数据；未知结构让整体中止。hosts 注释非默认映射并保留其余字节/行尾，UTF-16/32 BOM 拒绝。桌面复制限制条目、深度和总量，拒绝链接、加密、额外数据流或变化的内容，清理目标前验证 HMAC 归属日志及目标未新增。</p>
+<h2 id="sec-6">6. 权限与提权模型</h2>
+<p>只读操作不需要管理员；<code>Plan.requires_admin</code> 决定写入是否提权。<code>services</code>、安装器、hosts、网络栈、配置和部分设置（HKLM）需要管理员；<code>proxy-reset</code> 只写 HKCU，电源切换不需要管理员，<code>game-boost</code> 因 HAGS 整体要求管理员。CLI 提权是重新启动自身并重放命令，用户取消 UAC 则返回非零；GUI 先做风险确认，再询问是否提权并在管理员实例中重新选择。提权后仍逐项确认、备份、读回复核；<code>--yes</code> 不跳过校验、专用参数或高风险二次确认。干跑不要求管理员，也不触发提权。</p>
+<h2 id="sec-7">7. 安全与威胁模型</h2>
+<p>保护对象包括系统可用性、网络与启动配置、用户文件、监控服务里的账号与业务数据，以及模型/通知密钥。威胁面主要有五类：</p>
+<ul>
+<li><strong>供应链与安装器。</strong> 固定厂商 HTTPS 来源、离线目录、可选摘要钉扎、大小上限、Authenticode 与执行前复核共同降低恶意包风险；但版本是否适配由官方安装器判断，<code>--allow-unpinned</code> 会主动放宽签名边界，启用前应人工确认。公开安装程序本身未签名，只有发布校验值可核对。</li>
+<li><strong>配置破坏与并发。</strong> 不删键、不改 ACL、不批量禁用计划任务、不碰安全软件；对未知/损坏的代理 blob、非白名单类型、变化的快照、外部改动不匹配等拒绝写入，避免“猜测正确值”。备份库和日志位于用户配置目录，文档未声明加密或防本机管理员篡改，其保护依赖 Windows 账户权限。</li>
+<li><strong>外部内容与业务操作。</strong> 商品详情只格式化文本，不自动执行 URL/HTML/脚本；导出先完整收包再临时文件原子替换，CSV 单元格做公式转义。监控 API 固定回环，普通响应 4 MB、导出 64 MB 且限定 CSV/NDJSON；账号、密钥、删除、采集、启用调度、外部测试等均有确认，错误正文不回显。业务数据不由系统回滚库接管。</li>
+<li><strong>图片与模型输入。</strong> 图片只在用户确认后从两个固定阿里 HTTPS CDN 读取，不重定向、不附凭据/环境代理、不落盘，限制 8 MB 与 2000 万像素，使用 System32 固定加载的 GDI+ 或微软 WebP/WIC 解码。模型只接收白名单投影的商品文字和归一化 PNG；商品内容被当作不可信资料，结果按 JSON Schema、字段数、长度、有限数字等校验，只作文本显示，不执行其中的链接或指令。</li>
+<li><strong>回环服务的残余风险。</strong> 监控端只绑回环，桌面不使用鉴权；本地模型支持无鉴权兼容接口，不发送 Authorization/Cookie。回环地址不证明同机进程可信，也不能证明第三方运行器不向云端转发。模型服务、部署和模型选择是用户的信任决策；应用不提供模型安装、启动、下载或云端回退。</li>
+</ul>
+<h2 id="sec-8">8. 数据与配置存储</h2>
+<p>默认运行根目录是 <code>%LOCALAPPDATA%\GameFixKit</code>，可用 <code>GAMEFIX_HOME</code> 指向测试/便携目录。其下有 <code>logs/gamefixkit-YYYYMMDD.log</code>、<code>cache/</code>（安装器缓存）、<code>backups/</code>（如 hosts 原文件备份）与 <code>backup.db</code>。SQLite 表 <code>operations(id, ts, kind, target, before, after, status, note)</code> 用 JSON 保存前后状态，字节以 base64 包装；状态主要是 <code>applied</code> 与 <code>rolled_back</code>。</p>
+<p><code>kind</code> 包括 <code>registry</code>、<code>service</code>、<code>file</code>、<code>installer</code>、<code>network</code>、<code>power_scheme</code>、<code>pagefile</code>、<code>dns</code>、<code>desktop</code>、<code>market_preferences</code>、<code>local_ai_settings</code>。dry-run 日志只写控制台，备份库查看使用只读模式；配置冲突或复核失败不把状态改成已回滚。选品业务数据由独立监控服务持久化；桌面端只额外存浏览偏好的五个白名单字段，以及本地模型的 <code>base_url/model/timeout/criteria</code> 四字段（选品要求明文，不应当填密钥）。模型结果、图片、商品快照、账号和云端模型配置不写入这两类偏好记录。</p>
+<p><code>market_preferences</code> 与 <code>local_ai_settings</code> 只允许倒序撤销最新有效记录，并在持有 SQLite 写锁时更新状态；其他回滚按原目标校验，必要时保留 <code>applied</code> 供重试。</p>
+<h2 id="sec-9">9. 选品工作台与本机商品分析</h2>
+<p><strong>选品工作台。</strong> <code>market.MonitorPanel</code> 提供运行总览、选品结果、监控任务、闲鱼账号、模型设置、通知设置、账号与代理轮换、运行日志和提示词页面。<code>shopping.request</code> 用 <code>http.client.HTTPConnection(&quot;127.0.0.1&quot;, 8000)</code> 直连 <code>/api/*</code>，不跟随重定向；普通 JSON 上限 4 MB，显式 CSV/NDJSON 上限 64 MB 并检查内容类型。列表、任务与总览每 15 秒、日志每 2 秒仅刷新当前活动页面；刷新和轮询不启动采集、外部模型或通知。写操作、删除、启用定时、外部测试等需确认，写请求不自动重试。</p>
+<p>“启动服务”按 <code>Path(__file__).parent.parent / &quot;ai-goofish-monitor&quot;</code> 查找部署；源码布局下即项目根下的该目录，并要求存在 <code>.venv\Scripts\python.exe</code> 与 <code>dist\index.html</code>。经确认后以 <code>uvicorn src.app:app --host 127.0.0.1 --port 8000</code> 启动，日志写 <code>logs/goofish-server.log</code>；服务会恢复已有调度，关闭工作台后仍运行。安装包不捆绑该工程、虚拟环境或数据。闲鱼登录在浏览器完成；商品图片采用上述显式加载边界，列表最多确认本页 20 个去重主图，预览窗口最多列 32 个候选，内存生成最长边 512 像素预览或 48 像素缩略图。</p>
+<p><strong>本机分析。</strong> <code>local_ai.endpoint</code> 只接受 <code>http</code>、显式端口、固定 <code>/v1</code> 路径和 <code>127.0.0.1</code>、<code>localhost</code>、<code>[::1]</code>，将 localhost 归一为字面回环 IP，拒绝凭据、查询串、片段和控制字符。只实现 <code>GET /v1/models</code>（可选，最多 500 个、去重并过滤名称含 <code>cloud</code> 的模型）、<code>POST /v1/chat/completions</code> 的固定文字连接测试与分析；不跟随重定向、不继承环境代理、不自动重试，也不发 Authorization/Cookie。默认等待 180 秒，可设 30–600 秒；同一结果面板最多一个在途请求，停止或关闭会关闭底层 socket，但不保证终止模型进程的计算。</p>
+<p><code>product_text</code> 只投影商品标题/描述/价格等有限字段、卖家公开摘要、最多各 5 条卖家商品与评价和已有价格参考，长字段截短并标明，不发送原分析、图片字段、账号或未知扩展字段。文字请求上限 64 KB，商品文字上限 48 KB，响应上限 256 KB；图文请求放宽到 2 MB，必须是一张已确认加载、≤1 MB、最长边 ≤512 的无元数据 PNG。模型输出只允许 <code>recommend/reject/uncertain</code> 及有界的理由、风险、逐项检查和待确认问题；失败、超时、取消或不完整输出显示“未完成”，不当作“不推荐”，也不自动退回文字或云端。窗口打开、输入地址、展开模型候选不发起请求；读取模型、测试连接、文字分析、图文分析分别确认。</p>
+<h2 id="sec-10">10. 从源码运行、构建、发布与验收</h2>
+<p>在 Windows + Python 3.13（带 tkinter）下从仓库根目录运行，无需安装项目依赖：</p>
+<pre><code class="language-powershell">$env:PYTHONUTF8 = '1'
+python -m gamefixkit scan
+python -m gamefixkit plan
+python -m gamefixkit repair proxy-reset --dry-run --yes
+python -m gamefixkit gui
+python -m unittest discover -s tests -v
+</code></pre>
+<p>自动化隔离运行目录用临时 <code>GAMEFIX_HOME</code>，避免写入个人 <code>%LOCALAPPDATA%</code>。仓库没有 <code>.spec</code>、安装脚本或打包依赖清单，因此无法从当前源码仓库给出可复现的“构建安装包”命令；公开包是另配的 Inno Setup + PyInstaller 产物。发布检查按证据文档人工执行：完整 unittest、selftest、真实 <code>scan</code>/<code>scan --json</code>（顶层与 finding 字段不变、无 <code>detect-error</code>）、<code>plan --json</code> 的 49 项、代理与 GameBoost 干跑后独立 HOME 不存在、<code>gui --smoke</code>、<code>git diff --check</code>，并确认未把运行时数据库、日志、临时样本、密钥或监控端部署数据打包。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>验收层</th>
+<th>最新记录（2026-11-10）</th>
+<th>证明范围与不证明什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>unittest</td>
+<td>29 个测试文件共 372/372 通过，无跳过</td>
+<td>覆盖解析器、下载/回滚、检测、各计划、配置模块、选品模拟 API、本机模型回环协议、媒体与 Tk 布局；系统写操作主要用 fake registry、mock 与临时 fixture</td>
+</tr>
+<tr>
+<td>selftest</td>
+<td>9/9，HKCU 探针测后恢复</td>
+<td>运行环境与关键契约冒烟，不是完整功能验收</td>
+</tr>
+<tr>
+<td>CLI/只读/干跑/界面</td>
+<td><code>scan</code>、<code>scan --json</code>、<code>plan --json</code>、<code>gui --smoke</code> 通过；干跑零创建、快照不变</td>
+<td>只读样本记录 113 findings/4 games，随机器与权限变化；<code>--smoke</code> 不替代人工逐页视觉与交互验收</td>
+</tr>
+<tr>
+<td>未真实执行</td>
+<td>真实 VC++/DirectX 安装、服务/代理/hosts 改写、网络栈重置、页面文件/DNS/桌面迁移；真实闲鱼采集、CDN 图片、模型推理与通知</td>
+<td>真实系统效果、跨重启、第三方兼容性和端到端业务仍需在知情环境验收</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="sec-11">11. 已知限制、差距与扩展点</h2>
+<p>项目不能宣称与 RepairMaster 完整对齐：当前是 49 个经审计、限界的计划，但 33 对 HDO1 受保护载荷与远端专项规则没有可核验语义，不会照搬；设备/打印机排除；“1000+ 工具”是目标产品文案，不是本项目的实现数量。网络栈重置不可完全回滚，installer/DirectX 不自动卸载；页面文件、DNS、桌面配置只支持白名单形态和 CLI，真实跨重启及第三方并发未验收。Windows 10 兼容性和真实安装路径未被单独验证；<code>.NET</code> 自动安装、DirectX SDK 组件下载、报告导出、断点续传、镜像回退仍是未完成方向。所有“加速/优化”只说明存储偏好，不证明 FPS、温度或延迟收益。</p>
+<p>扩展时应守住现有接口约定：新增官方来源只进 <code>catalog.py</code>，不得增加静默下载/执行路径；新增检查在 <code>detect.py</code> 或专门只读模块生成 <code>Finding</code>，并保留单项错误隔离与 JSON 契约；新增写入计划在 <code>repair.PLANS</code> 注册并实现 <code>_do_*</code>，必须先 <code>_record</code>、支持干跑零写盘、在 <code>rollback</code> 实现有读回复核的恢复，同时补足管理员/重启/风险/专用参数与测试、SECURITY、VERIFICATION。新配置动作应提供 <code>snapshot/apply/restore</code>，沿用专用确认和冲突拒绝；选品页面通过 <code>PAGE_TITLES</code>、<code>PAGE_HINTS</code> 与 <code>pages</code> 注册并沿用后台请求/主线程更新模式。不要删除既有记录类型，也不要让新 kind 绕过回滚状态机；若要改变 <code>rollback --last</code> 的选择规则，需同时评估它对系统修复和 UI 偏好记录的影响。</p>
+<h2 id="sec-12">参考源文件（相对 GameFixKit 仓库）</h2>
+<ul>
+<li><code>README.md</code>、<code>PRODUCT.md</code>、<code>CHANGELOG.md</code></li>
+<li><code>docs/SECURITY.md</code>、<code>docs/DESIGN.md</code>、<code>docs/VERIFICATION.md</code></li>
+<li><code>docs/REPAIRMASTER_PARITY.md</code>、<code>docs/ALIGNMENT_STATUS.md</code>、<code>docs/MARKET_PARITY.md</code>、<code>docs/ROADMAP.md</code></li>
+<li><code>gamefixkit/__init__.py</code>、<code>gamefixkit/__main__.py</code>、<code>gamefixkit/catalog.py</code>、<code>gamefixkit/core.py</code>、<code>gamefixkit/detect.py</code>、<code>gamefixkit/game_checks.py</code>、<code>gamefixkit/game_discovery.py</code></li>
+<li><code>gamefixkit/settings.py</code>、<code>gamefixkit/boost.py</code>、<code>gamefixkit/repair.py</code>、<code>gamefixkit/pagefile.py</code>、<code>gamefixkit/dns.py</code>、<code>gamefixkit/desktop.py</code></li>
+<li><code>gamefixkit/ui.py</code>、<code>gamefixkit/cli.py</code>、<code>gamefixkit/selftest.py</code>、<code>gamefixkit/theme.py</code></li>
+<li><code>gamefixkit/market.py</code>、<code>gamefixkit/shopping.py</code>、<code>gamefixkit/preferences.py</code>、<code>gamefixkit/details.py</code>、<code>gamefixkit/media.py</code></li>
+<li><code>gamefixkit/local_ai.py</code>、<code>gamefixkit/local_analysis.py</code></li>
+<li><code>docs/evidence/38-configuration-integration-2026-11-09.md</code>、<code>docs/evidence/45-chinese-details-publish-verification-2026-11-10.md</code>、<code>docs/evidence/50-local-vision-analysis-verification-2026-11-10.md</code></li>
+</ul>
+<div class="doc-footline"><span>资料截至 2026-12-22；实现细节以官方源码为准。</span><a href="../projects/gamefixkit.html">← 返回 GameFixKit 项目介绍</a></div></article></div></main>
+<footer class="site-foot"><div class="wrap"><span>shanhaiguanwu · 技术文档</span><nav aria-label="站点链接"><a href="../">首页与下载</a><a href="../projects/">项目介绍</a><a href="../docs/">文档中心</a><a href="../tech/">技术文档</a><a href="https://github.com/shanhaiguanwu">GitHub</a></nav></div></footer>
+</body>
+</html>

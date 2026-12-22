@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="FetchDock（下载与网盘助手）项目详细介绍：功能、适用场景、工作流程、设计理念与边界。">
+  <title>FetchDock 项目介绍 · shanhaiguanwu</title>
+  <link rel="stylesheet" href="../assets/article.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到正文</a>
+  <header class="site-head"><div class="wrap"><a class="brand" href="../">shanhaiguanwu</a><nav class="site-nav" aria-label="网站导航"><a href="../projects/" aria-current="page">项目介绍</a><a href="../docs/">文档中心</a><a href="../tech/">技术文档</a><a href="https://github.com/shanhaiguanwu">GitHub <span class="ext" aria-hidden="true">↗</span></a></nav></div></header>
+<nav class="crumbs wrap" aria-label="面包屑"><a href="../">首页</a><span aria-hidden="true">/</span><a href="./">项目介绍</a><span aria-hidden="true">/</span><span aria-current="page">FetchDock</span></nav>
+<main id="main" class="wrap"><article class="project-story"><header class="project-hero"><p class="eyebrow">03 / 下载与网盘助手</p><h1>FetchDock</h1><p class="display-lead">把浏览器里的下载交给本机队列。桌面版负责多线程、断点续传、队列与网盘取链；纯浏览器版则只带一个轻量扩展，把任务交给浏览器自己管理。</p><div class="actions"><a class="button" href="../docs/fetchdock.html">查看使用文档</a><a class="button button--quiet" href="../tech/fetchdock.html">阅读技术文档</a><a class="text-link" href="../#fetchdock">回到首页下载</a></div><dl class="facts"><div><dt>平台</dt><dd>Windows 10/11 x64 · Edge / Chrome</dd></div><div><dt>桌面版</dt><dd>2.0.14</dd></div><div><dt>纯浏览器版</dt><dd>2.0.11（独立发行）</dd></div><div><dt>许可</dt><dd>AGPL-3.0-or-later</dd></div></dl></header><div class="prose project-preamble"><p>FetchDock 是一款面向 Windows x64 的下载工具：桌面程序负责多线程下载与任务队列，Edge / Chrome 配套扩展负责从网页承接链接、资源和网盘文件。当前桌面版为 <strong>2.0.14</strong>；另有不依赖桌面程序的纯浏览器版，单独发行，最新为 <strong>2.0.11</strong>。</p></div><section class="story-section"><div class="story-section__label"><span class="num">01</span><h2>定位与适用场景</h2></div><div class="story-section__body"><div class="prose"><p>它更像“本机、单用户、可视化”的下载工作台，而不是远程下载服务器或完整的网盘客户端。适合：</p>
+<ul>
+<li>下载较大的 HTTP(S) 文件，需要多线程分块、暂停续传、限速、代理或排队；</li>
+<li>地址会跳转或带临时签名，希望在过期后保留断点并继续；</li>
+<li>经常从网页下载文件、图片或媒体，想少做复制链接再粘贴的动作；</li>
+<li>一次拿到多行链接，想先预览文件名、保存位置和重复情况再入队；</li>
+<li>下载受支持的 HLS/DASH 流或视频站页面，且内容没有 DRM 保护；</li>
+<li>在受支持的网盘页面勾选文件，直接推送到本机下载器。</li>
+</ul>
+<p>它不承诺任何站点、账号都必定下载成功，不支持破解 DRM、绕过登录或风控，也不提供局域网或公网的多用户服务。</p>
+</div></div></section><section class="story-section"><div class="story-section__label"><span class="num">02</span><h2>桌面版与纯浏览器版怎么选</h2></div><div class="story-section__body"><div class="prose"><div class="table-wrap"><table>
+<thead>
+<tr>
+<th>对比项</th>
+<th>桌面版（当前 2.0.14）</th>
+<th>纯浏览器版（最新 2.0.11）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>组成</td>
+<td>Windows 桌面程序 + 配套 Edge / Chrome 扩展</td>
+<td>只安装 Edge / Chrome 扩展</td>
+</tr>
+<tr>
+<td>任务管理</td>
+<td>本机队列、多线程、限速、代理、断点与历史</td>
+<td>浏览器管理任务、进度与保存位置</td>
+</tr>
+<tr>
+<td>下载能力</td>
+<td>HTTP(S) 分块续传、HLS/DASH、yt-dlp 视频站、镜像测速、可选 TLS 后端</td>
+<td>右键下载普通链接、图片及有直接地址的媒体，批量下载勾选资源</td>
+</tr>
+<tr>
+<td>浏览器联动</td>
+<td>右键、整页资源、自动接管、网盘推送、任务查询与控制</td>
+<td>右键与整页资源，不依赖桌面程序</td>
+</tr>
+<tr>
+<td>适合</td>
+<td>需要队列、断点、媒体工具、网盘取链或自动接管</td>
+<td>只要轻量的浏览器右键和批量下载</td>
+</tr>
+</tbody>
+</table></div>
+<p>桌面版安装包里的配套扩展是 <strong>2.0.14</strong>；<strong>2.0.11</strong> 是单独发行的纯浏览器版版本号，二者不是同一个发行物。</p>
+</div></div></section><section class="story-section"><div class="story-section__label"><span class="num">03</span><h2>核心功能</h2></div><div class="story-section__body"><div class="prose"><h3>下载、断点与换址</h3>
+<p>普通 HTTP(S) 任务会先探测大小与 Range 支持，再分块下载；空闲线程可接手慢分片的未下载尾段，拆分后的区间会写入断点。分块任务直接按偏移写入一个预分配的 <code>*.tdm.part</code> 文件，完成后只做重命名，没有额外合并拷贝阶段；2.0.4 及更早版本的 <code>.part.N</code> 分片会在续传前自动迁移。服务器不支持 Range 时降级为单线程整包下载。任务可暂停、继续，并按队列的并发上限启动；重启后未完成任务回到列表，点击“继续”才会联网恢复。</p>
+<p>链接换址方面，程序会保存最初入口：Hugging Face 的 <code>blob</code> / <code>resolve</code> 文件地址会被规范化，普通链接若跳转到临时地址也会保留原入口。临时地址失效后，重新访问原始入口并校验大小、可比较的强 ETag 等身份信号，以及新地址是否真的返回正确的 Range 区间，再从原分片继续。普通 HTTP/HTTPS 任务还支持“从浏览器重新取链”：在旧任务中发起回接，用配套扩展重新推送同一个文件，回桌面确认后尽量沿用原任务、保存位置和断点；没有可复用强 ETag 时，会逐段读取已保存字节与新地址内容比较。缺少原始入口的旧任务可手动“更换下载地址”，校验失败时保留原地址和分片。</p>
+<h3>队列、批量导入、历史与诊断</h3>
+<p>队列支持拖动排序，并允许调整每项线程数和同时下载数。桌面端“批量导入”可一次粘贴多行链接，在本地预览每行的文件名和保存位置，并提示“队列已有”“本批重复”“队列同名”“历史同名”等；只有勾选的条目会入队，同一目录内的重名会预先分配不同名字。已完成任务保存在下载历史中，重启后可按文件名搜索，并打开文件或定位所在目录。</p>
+<p>失败任务会按原因归类，例如链接失效、断点校验未通过、磁盘不足、权限或占用、网络、代理、TLS、缺少工具等，并给出重试、重新取链或打开目录的入口。复制诊断时会隐藏请求凭据和链接查询参数，但任务与断点恢复文件本身不一定脱敏，分享前需自行清理。</p>
+<h3>流媒体与视频站点</h3>
+<p>桌面版支持 HLS（<code>.m3u8</code>）与 DASH（<code>.mpd</code>）。HLS 可选择主播放列表中的变体并支持 AES-128 加密分片；DASH 使用 SegmentTemplate 或带 BaseURL 的 MPD，选择最高码率的音视频轨。检测到 FFmpeg 时以 <code>-c copy</code> 转封装或合成 MP4，不重新编码；缺少工具时保留中间文件并提示。受支持的视频站页面由 yt-dlp 处理。Windows 发行包内置 FFmpeg、ffprobe、yt-dlp 和加密 HLS 所需依赖，源码运行需自行准备。DRM 加密的流或受保护的 DASH 不在支持范围。</p>
+<h3>浏览器扩展、自动接管与网盘</h3>
+<p>扩展可右键下载链接、图片或媒体，也可“抓取本页可下载资源”，按类型或文件名筛选后发送到桌面端。开启“自动接管浏览器下载”并授权后，常见的可直接下载 HTTP(S) 文件会交给 FetchDock：扩展先确认原请求是 GET、响应类型与大小合适，桌面端验证并确认接收后，才取消浏览器自己的下载；任一步失败都由浏览器继续。安装程序、浏览器标记为风险的下载、不支持的类型和提交失败的任务不接管。</p>
+<p>网盘适配支持百度、阿里、移动、天翼、迅雷、光鸭、夸克、UC 和 123。在受支持页面勾选文件后，可通过“下载助手 → 推送到多线程下载器”或右键菜单推送。每批最多 50 项并按需拆包，逐项检查结果；提交超时不自动重发，避免重复入队。桌面离线时，扩展可在已注册本机启动器且允许自动启动的前提下拉起程序。提交成功只表示进入队列，是否完成以桌面任务状态为准。</p>
+<h3>镜像测速</h3>
+<p>对内置映射覆盖的 GitHub 与 Hugging Face 公开文件地址，首次探测遇到连接类失败时可自动测速直连与镜像，也可在设置中手动测速。只有直连不可达且镜像可用，或镜像速度达到直连的 1.3 倍时才建议切换。换源意味着校验镜像后清掉旧断点并从头下载，不会把原分片直接接到镜像上；镜像可能比原站旧，映射范围也有限，带签名参数的网盘直链不参与。</p>
+</div></div></section><section class="story-section"><div class="story-section__label"><span class="num">04</span><h2>典型工作流</h2></div><div class="story-section__body"><div class="prose"><ol>
+<li><strong>直接下载</strong>：在桌面窗口粘贴 HTTP(S) 地址，选择保存目录、线程数和限速，加入队列；看分片进度和剩余时间，完成后打开文件或所在目录。</li>
+<li><strong>接手浏览器下载</strong>：保持桌面“浏览器增强”开启，安装并授权配套扩展。之后正常点击可接管的下载，或右键链接、图片、媒体选择 FetchDock；也可在资源页勾选后发送。</li>
+<li><strong>推送网盘文件</strong>：在受支持的网盘页面登录并勾选文件，选择“下载助手 → 推送到多线程下载器”，或在页面空白处右键选“FetchDock → 推送选中的网盘文件”。扩展会先确认或启动桌面程序，再按当前页面会话取链并提交；之后在桌面端查看进度和失败原因。</li>
+<li><strong>旧任务回接</strong>：在过期或失败的 HTTP 任务上选择“从浏览器重新取链”，用配套扩展只推送同一个文件，再回桌面点“校验并继续”；校验不通过时不会覆盖原分片。</li>
+</ol>
+</div></div></section><section class="story-section"><div class="story-section__label"><span class="num">05</span><h2>隐私、安全与边界</h2></div><div class="story-section__body"><div class="prose"><ul>
+<li><strong>本机服务而非远程服务器</strong>：浏览器增强只监听回环地址，网页来源受 Host、Origin、Content-Type 等门禁限制；但回环端口没有进程级鉴权，本机其他程序仍可访问，不应把它暴露到局域网或公网。</li>
+<li><strong>网盘请求受域名组与会话约束</strong>：取链 API 由本机启动器代发，可携带当前浏览器的必要 Cookie、UA、Referer 等；目标限制在与来源页面同一网盘域名组内，重定向重新校验。它复用现有登录态，不会替你重新登录或绕过验证码。公开验证只覆盖九个平台的模拟页面选中读取和百度模拟 API；真实下载取决于当前页面结构、账号权限、分享授权、有效会话和平台风控。</li>
+<li><strong>本机恢复文件可能含凭据</strong>：设置、未完成任务和断点位于 <code>%APPDATA%\tdm_downloader</code>，任务或断点记录可含原始 URL、带签名参数的入口和请求头，文件本身未加密。日志会脱敏，但这些文件分享前应清理。更新令牌用 Windows DPAPI 加密；扩展只持久化非敏感外观等设置，会话令牌留在页面内存，Cookie 仍由浏览器保管。</li>
+<li><strong>能力有边界</strong>：TLS 指纹伪装只是可选兼容手段，不保证越过反爬；AES-128 HLS 解密不等于支持所有 DRM；镜像换源会丢原断点，也可能得到同步较慢的文件。发行包附 SHA-256 清单，未配置证书的构建不签名，应据此核验来源与完整性。</li>
+<li><strong>许可与来源</strong>：项目按 AGPL-3.0-or-later 分发，网盘适配基于 LinkSwift（hmjz100、油小猴及贡献者）。</li>
+</ul>
+<p><strong>版本现状</strong>：2.0.14 带来多行链接批量导入与失败任务诊断（含脱敏复制）；2.0.13 加入下载历史与从浏览器重新取链；2.0.11 引入镜像测速。纯浏览器版最新为 2.0.11。历史验证数字只代表对应版本，详见技术文档。</p>
+</div></div></section><nav class="next-steps" aria-label="继续阅读"><a class="next-card" href="../docs/fetchdock.html"><small>使用文档</small><strong>安装与日常使用</strong><span>安装版、便携版、桌面扩展与纯浏览器版的选择、接入和校验。</span><span class="go">查看使用文档 →</span></a><a class="next-card" href="../tech/fetchdock.html"><small>技术文档</small><strong>架构、实现与验证</strong><span>桌面下载内核、浏览器扩展与原生桥接、断点身份、预分配写入、镜像回退、构建与验证。</span><span class="go">阅读技术文档 →</span></a><a class="next-card" href="https://github.com/shanhaiguanwu/FetchDock"><small>GitHub</small><strong>源码与官方资料</strong><span>查看 README、源码、原始验证记录与发行说明。</span><span class="go">打开官方仓库 ↗</span></a></nav></article></main>
+<footer class="site-foot"><div class="wrap"><span>shanhaiguanwu · 项目介绍</span><nav aria-label="站点链接"><a href="../">首页与下载</a><a href="../projects/">项目介绍</a><a href="../docs/">文档中心</a><a href="../tech/">技术文档</a><a href="https://github.com/shanhaiguanwu">GitHub</a></nav></div></footer>
+</body>
+</html>

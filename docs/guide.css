@@ -30,6 +30,8 @@ a:focus-visible { outline: 2px solid #242424; outline-offset: 3px; }
 .site-header { border-bottom: 1px solid #dedede; }
 .site-footer { border-top: 1px solid #dedede; padding-block: .4rem 1rem; }
 .site-header a, .site-footer a { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: .9rem; }
+.related-docs { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin-block-start: 1.25rem; padding-block-start: .8rem; border-block-start: 1px solid #dedede; font-size: .9rem; }
+.related-docs strong { margin-inline-end: .2rem; }
 
 article { padding-block: clamp(2rem, 6vw, 4.5rem); }
 h1, h2, h3 { line-height: 1.3; }
