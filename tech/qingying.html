@@ -76,13 +76,13 @@
         </nav>
         <h1 class="page-title">清影 技术文档</h1>
         <p class="page-lead">从 Flutter 双端界面到片源解析、播放恢复状态机、Android 下载缓存和 Windows 安装更新：一份面向开发者的实现地图。</p>
-        <ul class="doc__meta"><li>Android 1.1.0.37</li><li>Windows 1.1.0.32</li><li>资料整理 2026-12-22</li></ul>
+        <ul class="doc__meta"><li>历史基线：Android 1.1.0.37</li><li>历史基线：Windows 1.1.0.32</li><li>资料整理 2026-12-22</li></ul>
         <details class="toc-inline">
           <summary>本页目录</summary>
           <ol class="toc__list"><li><a href="#sec-1">1. 版本基线、环境与范围</a></li><li><a href="#sec-2">2. 技术栈与目录分层</a></li><li><a href="#sec-3">3. 架构总览</a></li><li><a href="#sec-4">4. 片源解析、检索与混合目录</a></li><li><a href="#sec-5">5. 播放主链路与线路选择</a></li><li><a href="#sec-6">6. 播放恢复中心</a></li><li><a href="#sec-7">7. 媒体检查与广告过滤</a></li><li><a href="#sec-8">8. 持久化、缓存与配置</a></li><li><a href="#sec-9">9. 应用内更新与签名校验</a></li><li><a href="#sec-10">10. 构建、测试与验收证据</a></li><li><a href="#sec-11">11. 安全边界、已知限制与验收口径</a></li><li><a href="#sec-12">参考源文件</a></li></ol>
         </details>
         <div class="prose">
-          <aside class="note"><strong>文档基线</strong>　本文依据 <a href="https://github.com/shanhaiguanwu/qingying">清影官方仓库</a>的公开源码、README、验证记录与发布文档整理，版本基线为 Android 1.1.0.37 与 Windows 1.1.0.32。文中不包含签名密钥、会话或片源认证值。</aside>
+          <aside class="note"><strong>文档基线</strong>　本文依据 <a href="https://github.com/shanhaiguanwu/qingying">清影官方仓库</a>的公开源码、README、验证记录与发布文档整理，版本基线为 Android 1.1.0.37 与 Windows 1.1.0.32。文中不包含签名密钥、会话或片源认证值。以下实现细节与测试数字均按该历史基线保留，不代表最新发布验证。当前公开版为 <a href="https://github.com/shanhaiguanwu/qingying/releases/tag/qingying-v1.1.0-41">Android 1.1.0.41</a> / <a href="https://github.com/shanhaiguanwu/qingying/releases/tag/qingying-windows-v1.1.0-36">Windows 1.1.0.36</a>；新版已移除评论、弹幕及聊天，新增 HLS 清晰度切换、画质档位并改进播放初始化及释放流程。下载和校验见<a href="../docs/qingying.html#verify">使用文档</a>。</aside>
           <h2 id="sec-1">1. 版本基线、环境与范围</h2>
 <p>清影是 Flutter 桌面/移动双端应用。两端共享 Dart 业务逻辑，但版本号、构建号、打包产物、安装方式和原生桥接各自独立。</p>
 <div class="table-wrap"><table>
@@ -90,7 +90,7 @@
 <tr>
 <th>平台</th>
 <th>版本来源</th>
-<th>当前值</th>
+<th>历史基线值</th>
 <th>发布交付物</th>
 </tr>
 </thead>
@@ -213,7 +213,7 @@ flutter test integration_test/windows_public_test.dart -d windows
 <pre><code class="language-powershell">pwsh -NoProfile -File .\windows\release\build.ps1
 </code></pre>
 <p><code>build.ps1</code> 读取 <code>pubspec.yaml</code> 的版本名和构建号，允许显式 <code>-BuildNumber</code>；校验 <code>.local/original-defines.json</code> 存在，带同一份构建参数执行 <code>flutter build windows --release --no-pub</code>，再按固定文件清单收集运行库、MediaKit/libmpv 许可、ANGLE/SwiftShader 许可和第三方说明，调用 Inno Setup 输出 <code>build/windows/installer/&lt;版本&gt;/</code> 下的安装程序、<code>SHA256SUMS.txt</code> 和 <code>THIRD-PARTY-NOTICES.txt</code>。真实原片源联网测试默认不跑；只有显式设置 <code>LIVE_ORIGINAL_TEST=true</code> 并提供本地配置才会进入在线矩阵。</p>
-<p>当前发布记录的证据与边界如下：</p>
+<p>历史 37 / 32 发布记录的证据与边界如下：</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
