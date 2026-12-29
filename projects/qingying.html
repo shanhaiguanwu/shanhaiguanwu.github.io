@@ -76,8 +76,8 @@
         </nav>
         <h1 class="page-title">清影</h1>
         <p class="page-lead">把多个点播片源、线路与个人片库放进一个入口。清影是面向 Android 与 Windows 的 Flutter 影视客户端，也让失败后的播放恢复成为可解释、可取消的过程。</p>
-        <div class="doc__actions"><a class="btn btn--primary" href="https://github.com/shanhaiguanwu/qingying/releases/download/qingying-v1.1.0-37/qingying-1.1.0-37-release.apk">下载 Android 安装包 <span class="btn__ext">APK</span></a><a class="btn btn--primary" href="https://github.com/shanhaiguanwu/qingying/releases/download/qingying-windows-v1.1.0-32/Qingying-1.1.0-windows-x64-setup.exe">下载 Windows 安装程序 <span class="btn__ext">EXE</span></a><a class="btn" href="../docs/qingying.html">查看使用文档</a><a class="btn" href="../tech/qingying.html">阅读技术文档</a></div>
-        <dl class="facts"><div><dt>平台</dt><dd>Android 7.0+ / Windows 10、11 x64</dd></div><div><dt>Android 版本</dt><dd>1.1.0.37（构建 37）</dd></div><div><dt>Windows 版本</dt><dd>1.1.0.32（构建 32）</dd></div><div><dt>技术底座</dt><dd>Flutter · MediaKit</dd></div></dl>
+        <div class="doc__actions"><a class="btn btn--primary" href="https://github.com/shanhaiguanwu/qingying/releases/download/qingying-v1.1.0-41/qingying-1.1.0-41-release.apk">下载 Android 安装包 <span class="btn__ext">APK</span></a><a class="btn btn--primary" href="https://github.com/shanhaiguanwu/qingying/releases/download/qingying-windows-v1.1.0-36/Qingying-1.1.0-windows-x64-setup.exe">下载 Windows 安装程序 <span class="btn__ext">EXE</span></a><a class="btn" href="../docs/qingying.html">查看使用文档</a><a class="btn" href="../tech/qingying.html">阅读技术文档</a></div>
+        <dl class="facts"><div><dt>平台</dt><dd>Android 7.0+ / Windows 10、11 x64</dd></div><div><dt>Android 版本</dt><dd>1.1.0.41（构建 41）</dd></div><div><dt>Windows 版本</dt><dd>1.1.0.36（构建 36）</dd></div><div><dt>技术底座</dt><dd>Flutter · MediaKit</dd></div></dl>
         <details class="toc-inline">
           <summary>本页目录</summary>
           <ol class="toc__list"><li><a href="#sec-1">清影是什么</a></li><li><a href="#sec-2">适合哪些人</a></li><li><a href="#sec-3">核心能力</a></li><li><a href="#sec-4">一条典型使用流程</a></li><li><a href="#sec-5">Android 与 Windows 的差异</a></li><li><a href="#sec-6">设计取舍与边界</a></li><li><a href="#sec-7">当前版本</a></li></ol>
@@ -85,7 +85,7 @@
         <div class="prose">
           <h2 id="sec-1">清影是什么</h2>
           <p>清影是一款基于 Flutter 的影视点播与个人片库客户端，支持 Android 和 Windows。它不生产或运营影视内容，而是把使用者可访问的多个点播片源汇聚到一个入口：先找片，再把影片、剧集、观看位置和离线内容留在本地，让下一次打开更容易接着看。</p>
-<p>它更像一层面向观影的客户端：上层负责发现与播放，下层负责片库、缓存和恢复。当前正式版包含多片源检索、线路切换、续播、Android 后台下载、画中画、DLNA 控制、广告段过滤和播放恢复中心等能力。</p>
+<p>它更像一层面向观影的客户端：上层负责发现与播放，下层负责片库、缓存和恢复。当前正式版包含多片源检索、线路切换、续播、Android 后台下载、画中画、DLNA 控制、广告段过滤和播放恢复中心等能力，并支持多清晰度 HLS 手动切换、可回退的画质档位和双端响应式播放器。</p>
 <p>清影自身不包含广告或行为统计 SDK，但这不等于外部片源没有广告。客户端只在可识别的范围内过滤或标记广告，不能承诺所有片源“绝对无广告”。</p>
           <h2 id="sec-2">适合哪些人</h2>
           <ul>
@@ -94,7 +94,7 @@
 <li>重视本地片库，希望收藏、历史、继续观看和缓存集中管理的人；</li>
 <li>经常遇到链接过期、单线失败或播放卡住，希望尽量保留影片、集数和进度再找线路的人。</li>
 </ul>
-<p>它不提供或托管影视内容，也不适合主要观看直播或 DRM 流媒体、要求所有广告都被可靠去除，或要求全量片库自动云端同步的人。原片源账号、评论、弹幕、云收藏和云历史属于需要对应服务支持的附加能力，目前仍需更多真实环境验收。</p>
+<p>它不提供或托管影视内容，也不适合主要观看直播或 DRM 流媒体、要求所有广告都被可靠去除，或要求全量片库自动云端同步的人。原片源账号、云收藏和云历史仍依赖对应服务；评论、弹幕及聊天已于 Android 39 / Windows 34 起移除。</p>
           <h2 id="sec-3">核心能力</h2>
           <div class="table-wrap"><table>
 <thead>
@@ -112,8 +112,8 @@
 </tr>
 <tr>
 <td>播放</td>
-<td>详情、选集、多线路、自动换线、续播、下一集、倍速、全屏、画面比例、手势、触控锁定和睡眠定时</td>
-<td>播放地址来自片源，线路失效时只能重解析或寻找同片候选</td>
+<td>详情、选集、多线路、自动换线、续播、下一集、倍速、全屏、画面比例、手势、触控锁定和睡眠定时；多清晰度 HLS 手动切换、画质档位与设备支持时的 CAS/FSR 增强</td>
+<td>播放地址来自片源；清晰度取决于媒体提供的变体，画质增强受设备与渲染能力影响，失败时回退</td>
 </tr>
 <tr>
 <td>片库</td>
@@ -142,7 +142,7 @@
 </tr>
 <tr>
 <td>附加功能</td>
-<td>在支持的原片源上可选登录，使用评论、弹幕、云收藏和云历史</td>
+<td>在支持的原片源上可选登录，使用云收藏和云历史</td>
 <td>依赖对应服务，不登录不影响基础点播和本地片库</td>
 </tr>
 </tbody>
@@ -152,7 +152,7 @@
           <ol>
 <li>首次打开，在“我的”中确认可用片源与资源站。正式包默认使用本地混合片源，未启用时也可只用多源直连；设置中可测速、停用或调整站点。</li>
 <li>从首页、搜索、分类或排行榜找片。能够确认是同一部影片的多源条目会合并，详情页汇总可用线路。</li>
-<li>选择剧集开始播放。没有历史时，客户端会并发验证已加载的部分候选并采用先返回者；有历史时，按线路标识与集数名称映射续播位置。</li>
+<li>选择剧集开始播放。多清晰度 HLS 可手动选择清晰度，也可根据设备选择画质档位；全屏中通过右侧抽屉调整。没有历史时，客户端会并发验证已加载的部分候选并采用先返回者；有历史时，按线路标识与集数名称映射续播位置。</li>
 <li>播放中会自动记录历史，继续观看展示上次进度。若当前线路持续缓冲或失败，恢复中心尝试保留原集与进度并换线。</li>
 <li>想离线看时，在播放页加入缓存，完成后从“片库 → 缓存”进入播放；也可尝试用 DLNA 投到局域网媒体设备。</li>
 <li>“我的”页顶部的“检查更新”负责发现新版本。Android 交给系统安装器覆盖安装，Windows 运行安装程序升级。</li>
@@ -162,8 +162,8 @@
 <thead>
 <tr>
 <th>方面</th>
-<th>Android 1.1.0.37</th>
-<th>Windows 1.1.0.32</th>
+<th>Android 1.1.0.41</th>
+<th>Windows 1.1.0.36</th>
 </tr>
 </thead>
 <tbody>
@@ -195,8 +195,8 @@
 <p><strong>恢复是有预算、可取消的任务。</strong> 默认总预算 90 秒、最多 12 个候选；单请求超时上限为 10 秒或 16 秒。顺序上先当前线路，再偏好与备用线路，之后刷新详情、搜索同片；取消、切集、切线路、切片源或退出后，旧任务的迟到结果会被忽略。目标是把重试变成可解释、可停止的过程。</p>
 <p><strong>广告过滤宁可少剪，也不轻易剪坏。</strong> 客户端只重写结构完整、无加密和字节范围等复杂标记的普通 HLS 点播清单，利用广告信号、时长与结构特征找出独立广告块，并在必要时修正续播位置。被压入正片的广告、加密清单和多清晰度主清单不在范围；“有广告”标记也只是提示，不会自动变成通用规则。</p>
 <p><strong>片源与部署配置是外部条件。</strong> 正式安装包在构建时注入本地混合片源配置；缺少时退化为纯多源直连，且不显示“大师兄优先”开关。仓库不包含正式片源配置、签名文件、会话或安装包。影片是否可搜、可播、可缓存由上游决定。</p>
-<p><strong>验收结论应如实理解。</strong> 当前发布记录显示：恢复中心专项测试通过，Android 正式包在模拟器安装并冷启动，Windows 1.1.0.32 在本机从 1.1.0.31 覆盖升级成功；但部分旧账号互动用例未通过，完整 Windows 调试集成未跑完，也未做实体手机、实体电视或长时性能验收。因此整体发布验收为“有条件通过”，详细数据与验证边界见技术文档。</p>
-<p><strong>Android 升级有历史签名门槛。</strong> 1.1.0.31–1.1.0.33 曾误用旧证书，1.1.0.34 起已恢复固定正式证书。已安装 1.1.0.26–1.1.0.30 或 1.1.0.34–1.1.0.36 的设备可直接覆盖到 37 并保留数据；31–33 用户需先备份并导出要保留的数据，再卸载一次安装新版，卸载会清空本地片库、历史和下载缓存。Windows 安装包未代码签名，覆盖升级依赖同一安装标识与目录；SHA-256 能校验完整性，但不能代替发布者身份或系统级代码签名。</p>
+<p><strong>验收结论应如实理解。</strong> 2026-12-22 的 Android 37 / Windows 32 历史发布记录显示：恢复中心专项测试通过，Android 正式包在模拟器安装并冷启动，Windows 1.1.0.32 在本机从 1.1.0.31 覆盖升级成功；但部分旧账号互动用例未通过，完整 Windows 调试集成未跑完，也未做实体手机、实体电视或长时性能验收。该历史版本整体发布验收为“有条件通过”，不代表 41 / 36 的独立设备验收结果。详细历史数据与验证边界见技术文档；最新改动以当前发行说明为准。</p>
+<p><strong>Android 升级有历史签名门槛。</strong> 1.1.0.31–1.1.0.33 曾误用旧证书，1.1.0.34 起已恢复固定正式证书。已安装 1.1.0.26–1.1.0.30 或 1.1.0.34–1.1.0.40 的设备可直接覆盖到 41 并保留数据；31–33 用户需先备份并导出要保留的数据，再卸载一次安装新版，卸载会清空本地片库、历史和下载缓存。Windows 安装包未代码签名，覆盖升级依赖同一安装标识与目录；SHA-256 能校验完整性，但不能代替发布者身份或系统级代码签名。</p>
           <h2 id="sec-7">当前版本</h2>
           <div class="table-wrap"><table>
 <thead>
@@ -210,19 +210,19 @@
 <tbody>
 <tr>
 <td>Android</td>
-<td>1.1.0.37</td>
+<td><a href="https://github.com/shanhaiguanwu/qingying/releases/tag/qingying-v1.1.0-41">1.1.0.41</a></td>
 <td>Android 7.0+</td>
 <td>仓库 Release；支持应用内检查更新</td>
 </tr>
 <tr>
 <td>Windows</td>
-<td>1.1.0.32</td>
+<td><a href="https://github.com/shanhaiguanwu/qingying/releases/tag/qingying-windows-v1.1.0-36">1.1.0.36</a></td>
 <td>Windows 10/11 x64</td>
 <td>仓库 Release；支持应用内检查更新</td>
 </tr>
 </tbody>
 </table></div>
-<p>两端版本名和构建号独立维护。实际安装包与校验文件可从网站首页的下载入口进入对应发行页。</p>
+<p>两端版本名和构建号独立维护。本次公开版本（2026-12-28 发布）改进内置片源目录候选回退与兼容性，并优化播放初始化、画质配置与退出释放流程。下载与 SHA-256 校验见<a href="../docs/qingying.html#verify">使用文档</a>及各平台发行页。</p>
         </div>
         <section class="continue">
           <h2 class="continue__title">继续阅读</h2>
